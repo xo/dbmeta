@@ -114,6 +114,20 @@ func userSchemas(prefix, alias string) dbmeta.Choice {
 	}
 }
 
+// visibleOf is the expression that says whether an object is on the search path
+// of the session. A name with no schema reaches the default database and the
+// schemas of current_schemas, and it always reaches the temp and system
+// databases. The alias names a catalog function that has the columns
+// database_name and schema_name. See D262 and D308.
+func visibleOf(alias string) string {
+	return `(` + alias + `.database_name = current_database()` +
+		` OR ` + alias + `.database_name IN ('temp', 'system'))` +
+		` AND list_contains(current_schemas(true), ` + alias + `.schema_name)`
+}
+
+// visibleField is the description of the Visible field of every kind.
+const visibleDesc = "whether the object is on the search path of the session, as psql applies it to a list with no schema in its pattern. The default database and the schemas of search_path, and the temp and system databases"
+
 func schemaNameSystem(kind string) []dbmeta.Param {
 	return []dbmeta.Param{
 		{Name: "schema", Desc: "schema name pattern, empty for every schema", Default: ""},

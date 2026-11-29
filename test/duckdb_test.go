@@ -518,3 +518,89 @@ func TestDuckDBDescribeFields(t *testing.T) {
 		t.Error("expected the macro addup")
 	}
 }
+
+// TestDuckDBVisible checks that Visible follows the search path of the session,
+// which is what psql applies to a list whose pattern has no schema. See D308.
+func TestDuckDBVisible(t *testing.T) {
+	db := openDuckDB(t)
+	m := setupDuckDB(t, db)
+	ctx := t.Context()
+	// search_path and a temporary table belong to a connection, so the pool keeps one.
+	db.SetMaxOpenConns(1)
+	for _, stmt := range []string{
+		`CREATE TEMP TABLE scratch (a INTEGER)`,
+		`CREATE TABLE main.visible_main (a INTEGER PRIMARY KEY)`,
+	} {
+		if _, err := db.ExecContext(ctx, stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+	t.Cleanup(func() {
+		if _, err := db.ExecContext(context.Background(), `DROP TABLE IF EXISTS main.visible_main`); err != nil {
+			t.Errorf("dropping visible_main: %v", err)
+		}
+	})
+	tableVisible := func() map[string]bool {
+		t.Helper()
+		got := map[string]bool{}
+		for v, err := range dbmeta.Tables.All(ctx, m, db, dbmeta.Args{}.Map()) {
+			if err != nil {
+				t.Fatalf("reading tables: %v", err)
+			}
+			if !v.Visible.Valid {
+				t.Fatalf("%s: expected Visible to be set, got %+v", v.Name, v)
+			}
+			got[v.Name] = v.Visible.V
+		}
+		return got
+	}
+	got := tableVisible()
+	for name, want := range map[string]bool{"visible_main": true, "scratch": true, "author": false, "recent": false} {
+		if got[name] != want {
+			t.Errorf("%s: expected visible %v with the default search path, got %v", name, want, got[name])
+		}
+	}
+	indexes := map[string]dbmeta.Index{}
+	for v, err := range dbmeta.Indexes.All(ctx, m, db, dbmeta.Args{}.Map()) {
+		if err != nil {
+			t.Fatalf("reading indexes: %v", err)
+		}
+		indexes[v.Name] = v
+	}
+	var key bool
+	for _, v := range indexes {
+		if v.Table == "visible_main" {
+			key = true
+			if !v.Visible.V || !v.TableVisible.V {
+				t.Errorf("expected the key of a main table visible, got %+v", v)
+			}
+		}
+	}
+	if !key {
+		t.Errorf("expected the key of visible_main, got %v", indexes)
+	}
+	for name, v := range indexes {
+		if v.Schema == dkfixture.Everything.Schema && (!v.Visible.Valid || v.Visible.V || v.TableVisible.V) {
+			t.Errorf("%s: expected an index of the fixture schema not visible, got %+v", name, v)
+		}
+	}
+	// a kind with no objects of the schema on the path answers false for it
+	for v, err := range dbmeta.Sequences.All(ctx, m, db, dbmeta.Args{}.Map()) {
+		if err != nil {
+			t.Fatalf("reading sequences: %v", err)
+		}
+		if v.Schema == dkfixture.Everything.Schema && (!v.Visible.Valid || v.Visible.V) {
+			t.Errorf("%s: expected a sequence of the fixture schema not visible, got %+v", v.Name, v)
+		}
+	}
+	if _, err := db.ExecContext(ctx, `SET search_path = '`+dkfixture.Everything.Schema+`'`); err != nil {
+		t.Fatalf("setting the search path: %v", err)
+	}
+	// DuckDB keeps main on the path whatever search_path says
+	got = tableVisible()
+	for name, want := range map[string]bool{"author": true, "recent": true, "visible_main": true, "scratch": true} {
+		if got[name] != want {
+			t.Errorf("%s: expected visible %v with the fixture schema on the path, got %v", name, want, got[name])
+		}
+	}
+}

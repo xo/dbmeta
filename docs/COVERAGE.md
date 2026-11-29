@@ -2708,6 +2708,16 @@ system objects the `Schemas` query returns all three, and the `Catalog` field
 tells them apart. A consumer that shows a schema with no catalog must take the
 catalog into account. `dbmeta` does not drop a row for that (rule 13).
 
+### The search path
+
+`Visible` is set on `Tables`, `Indexes`, `Sequences`, `Comments`, `Functions`,
+`Aggregates` and `Types`, and `Index.TableVisible` has the same value. An object
+is visible when its database is the current one, `temp` or `system`, and its
+schema is in `current_schemas(true)`. That list always holds `main`, so an
+object of `main` stays visible after `SET search_path`. A table of an attached
+database is not visible until `USE` names that database. No row is dropped, so
+a consumer filters on the field (D308).
+
 ### Analogues that were found and rejected
 
 `SUMMARIZE` or `PRAGMA storage_info` for `ColumnStats`. The two reviews split

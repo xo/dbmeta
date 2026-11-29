@@ -9,7 +9,7 @@ means an agent or a peer session suggested it and a maintainer has not confirmed
 "Open" means nobody has chosen yet. A decision that changes an earlier one
 says so in its status, as "Amends D50", and the earlier one says it back, as
 "Amended by D111". Read the status before the decision.
-137 of them amend or replace an earlier one, and a decision read without its
+138 of them amend or replace an earlier one, and a decision read without its
 amendment is worse than no decision.
 
 A new decision gets the next number and a file of its own. Add its row here.
@@ -280,7 +280,7 @@ file.
 | [D259](D259-usql-applies-the-fixtures-and-the-northwind-fixture-is-on-five-more-products.md) | usql applies the fixtures, and the northwind fixture is on five more products | Amends D254, D256 and D257, amended by D290 |
 | [D260](D260-the-movies-fixture-is-a-graph-on-neo4j.md) | The movies fixture is a graph on Neo4j | Decided |
 | [D261](D261-cypher-and-aql-have-no-dash-comments.md) | Cypher and AQL have no comment that starts with two dashes | Amends D143 |
-| [D262](D262-the-postgresql-model-gives-usql-what-psql-describe-needs.md) | The PostgreSQL model gives usql what psql describe needs | Amends D47 and D201 |
+| [D262](D262-the-postgresql-model-gives-usql-what-psql-describe-needs.md) | The PostgreSQL model gives usql what psql describe needs | Amends D47 and D201, amended by D308 |
 | [D263](D263-an-oracle-raw16-prints-as-a-uuid.md) | An Oracle RAW(16) prints as a UUID | Amends D258 |
 | [D264](D264-the-dialect-says-whether-a-statement-returns-rows.md) | The dialect says whether a statement returns rows | Decided |
 | [D265](D265-the-current-database-is-a-kind-of-its-own.md) | The current database is a kind of its own | Decided |
@@ -326,3 +326,4 @@ file.
 | [D305](D305-a-source-only-dump-of-sixteen-products.md) | A source only dump of sixteen products | Decided |
 | [D306](D306-duckdb-reads-the-index-of-a-key-and-the-columns-of-an-index.md) | DuckDB reads the index of a key and the columns of an index | Amends D208 |
 | [D307](D307-the-dialect-says-whether-a-copy-reads-its-rows-from-the-client.md) | The dialect says whether a COPY reads its rows from the client | Decided |
+| [D308](D308-duckdb-says-which-objects-are-on-the-search-path.md) | DuckDB says which objects are on the search path | Amends D262 |

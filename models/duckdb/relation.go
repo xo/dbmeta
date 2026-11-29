@@ -92,6 +92,7 @@ func registerRelations() {
 			always(`, t.comment AS "comment"`),
 			always(`, CASE WHEN t.temporary THEN 'temporary' ELSE 'permanent' END AS "persistence"`),
 			always(`, CAST(t.estimated_size AS BIGINT) AS "rows"`),
+			always(`, ` + visibleOf("t") + ` AS "visible"`),
 			always(`FROM duckdb_tables() t`),
 			internalOf("WHERE", "t"),
 			always(`AND (@schema = '' OR t.schema_name LIKE @schema)`),
@@ -105,6 +106,7 @@ func registerRelations() {
 			always(`, v.comment`),
 			always(`, CAST(NULL AS VARCHAR)`),
 			always(`, CAST(NULL AS BIGINT)`),
+			always(`, ` + visibleOf("v")),
 			always(`FROM duckdb_views() v`),
 			internalOf("WHERE", "v"),
 			always(`AND (@schema = '' OR v.schema_name LIKE @schema)`),
@@ -121,12 +123,13 @@ func registerRelations() {
 				Name: "rows",
 				Desc: "estimated_size of duckdb_tables, which is DuckDB's own estimate of the rows and not a count. Absent for a view",
 			},
+			{Name: "visible", Desc: visibleDesc},
 		},
 		Params: append(schemaNameSystem("table"), dbmeta.TypesParam()),
 		Scan: func(rows *sql.Rows) (dbmeta.Table, error) {
 			var v dbmeta.Table
 			err := rows.Scan(&v.Catalog, &v.Schema, &v.Name, &v.Type, &v.Comment,
-				&v.Persistence, &v.Rows)
+				&v.Persistence, &v.Rows, &v.Visible)
 			return v, err
 		},
 	})
@@ -197,7 +200,7 @@ func registerRelations() {
 	dbmeta.Indexes.Register(dbmeta.DuckDB, &dbmeta.Binding[dbmeta.Index]{
 		Stmt: dbmeta.Stmt{
 			always(`SELECT x."catalog", x."schema", x."table", x."name", x."type", x."unique", x."primary"`),
-			always(`, x."comment", x."persistence", x."definition", x."using", x."constraint_type"`),
+			always(`, x."comment", x."persistence", x."definition", x."using", x."constraint_type", x."visible"`),
 			always(`FROM (`),
 			always(`SELECT i.database_name AS "catalog"`),
 			always(`, i.schema_name AS "schema"`),
@@ -212,6 +215,7 @@ func registerRelations() {
 			always(`, i.sql AS "definition"`),
 			always(`, 'art' AS "using"`),
 			always(`, NULL AS "constraint_type"`),
+			always(`, ` + visibleOf("i") + ` AS "visible"`),
 			always(`FROM duckdb_indexes() i`),
 			always(`UNION ALL`),
 			always(`SELECT k.database_name`),
@@ -226,6 +230,7 @@ func registerRelations() {
 			always(`, NULL`),
 			always(`, 'art'`),
 			always(`, CASE k.constraint_type WHEN 'PRIMARY KEY' THEN 'p' ELSE 'u' END`),
+			always(`, ` + visibleOf("k")),
 			always(`FROM duckdb_constraints() k`),
 			always(`WHERE k.constraint_type IN ('PRIMARY KEY', 'UNIQUE')`),
 			always(`) x`),
@@ -247,13 +252,15 @@ func registerRelations() {
 			{Name: "definition", Desc: "the CREATE INDEX statement, as DuckDB renders it, and absent for the index of a constraint, which has none"},
 			{Name: "using", Desc: "always art"},
 			{Name: "constraint_type", Desc: "p or u for the index of a primary key or a unique constraint, which takes the name of the constraint, and absent for any other index"},
+			{Name: "visible", Desc: visibleDesc + ". The table of an index is on the path when the index is"},
 		},
 		Params: schemaParentName("index"),
 		Scan: func(rows *sql.Rows) (dbmeta.Index, error) {
 			var v dbmeta.Index
 			err := rows.Scan(&v.Catalog, &v.Schema, &v.Table, &v.Name, &v.Type,
 				&v.Unique, &v.Primary, &v.Comment, &v.Persistence, &v.Definition, &v.Using,
-				&v.ConstraintType)
+				&v.ConstraintType, &v.Visible)
+			v.TableVisible = v.Visible
 			return v, err
 		},
 	})
@@ -276,6 +283,7 @@ func registerRelations() {
 			always(`, '' AS "owned_by"`),
 			always(`, s.comment AS "comment"`),
 			always(`, CAST(s.last_value AS VARCHAR) AS "last_value"`),
+			always(`, ` + visibleOf("s") + ` AS "visible"`),
 			always(`FROM duckdb_sequences() s`),
 			always(`WHERE (@with_system OR TRUE)`),
 			always(`AND (@schema = '' OR s.schema_name LIKE @schema)`),
@@ -296,12 +304,14 @@ func registerRelations() {
 			},
 			{Name: "comment"},
 			{Name: "last_value", Desc: "the last value that the sequence gave, absent when it gave none"},
+			{Name: "visible", Desc: visibleDesc},
 		},
 		Params: schemaNameSystem("sequence"),
 		Scan: func(rows *sql.Rows) (dbmeta.Sequence, error) {
 			var v dbmeta.Sequence
 			err := rows.Scan(&v.Schema, &v.Name, &v.DataType, &v.Start, &v.Minimum,
-				&v.Maximum, &v.Increment, &v.Cycles, &v.OwnedBy, &v.Comment, &v.LastValue)
+				&v.Maximum, &v.Increment, &v.Cycles, &v.OwnedBy, &v.Comment, &v.LastValue,
+				&v.Visible)
 			return v, err
 		},
 	})
@@ -345,25 +355,30 @@ func registerRelations() {
 		Stmt: dbmeta.Stmt{
 			always(`SELECT t.schema_name AS "schema", t.table_name AS "name"`),
 			always(`, 'table' AS "type", t.comment AS "comment"`),
+			always(`, ` + visibleOf("t") + ` AS "visible"`),
 			always(`FROM duckdb_tables() t WHERE t.comment IS NOT NULL`),
 			internalOf("AND", "t"),
 			always(`AND (@schema = '' OR t.schema_name LIKE @schema)`),
 			always(`AND (@name = '' OR t.table_name LIKE @name)`),
 			always(`UNION ALL SELECT c.schema_name, c.table_name || '.' || c.column_name, 'column', c.comment`),
+			always(`, ` + visibleOf("c")),
 			always(`FROM duckdb_columns() c WHERE c.comment IS NOT NULL`),
 			internalOf("AND", "c"),
 			always(`AND (@schema = '' OR c.schema_name LIKE @schema)`),
 			always(`AND (@name = '' OR c.column_name LIKE @name)`),
 			always(`UNION ALL SELECT v.schema_name, v.view_name, 'view', v.comment`),
+			always(`, ` + visibleOf("v")),
 			always(`FROM duckdb_views() v WHERE v.comment IS NOT NULL`),
 			internalOf("AND", "v"),
 			always(`AND (@schema = '' OR v.schema_name LIKE @schema)`),
 			always(`AND (@name = '' OR v.view_name LIKE @name)`),
 			always(`UNION ALL SELECT s.schema_name, s.sequence_name, 'sequence', s.comment`),
+			always(`, ` + visibleOf("s")),
 			always(`FROM duckdb_sequences() s WHERE s.comment IS NOT NULL`),
 			always(`AND (@schema = '' OR s.schema_name LIKE @schema)`),
 			always(`AND (@name = '' OR s.sequence_name LIKE @name)`),
 			always(`UNION ALL SELECT y.schema_name, y.type_name, 'type', y.comment`),
+			always(`, ` + visibleOf("y")),
 			always(`FROM duckdb_types() y WHERE y.comment IS NOT NULL`),
 			internalOf("AND", "y"),
 			always(`AND (@schema = '' OR y.schema_name LIKE @schema)`),
@@ -375,11 +390,12 @@ func registerRelations() {
 			{Name: "name", Desc: "the object, and table.column for a column"},
 			{Name: "type", Desc: "table, column, view, sequence or type"},
 			{Name: "comment"},
+			{Name: "visible", Desc: visibleDesc},
 		},
 		Params: schemaNameSystem("object"),
 		Scan: func(rows *sql.Rows) (dbmeta.Comment, error) {
 			var v dbmeta.Comment
-			err := rows.Scan(&v.Schema, &v.Name, &v.Type, &v.Comment)
+			err := rows.Scan(&v.Schema, &v.Name, &v.Type, &v.Comment, &v.Visible)
 			return v, err
 		},
 	})

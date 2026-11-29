@@ -1,6 +1,6 @@
 # D262. The PostgreSQL model gives usql what psql describe needs
 
-Status: Amends D47 and D201.
+Status: Amends D47 and D201, amended by D308.
 
 usql compared 184 describe commands, and `\d` and `\d+` of 97 relations, with
 psql 18.6 on PostgreSQL, and asked for what dbmeta lacked. The maintainers decided on
