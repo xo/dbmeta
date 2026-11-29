@@ -48,6 +48,15 @@ func init() {
 		// The syntax is usql's lexer flags for this product, and the fold
 		// is measured by scanEveryQuery (D143).
 		// psql prints bytea as \x and lower case hex (D258).
+		// pgx names a timetz by its OID, 1266, and lib/pq by its name. A time
+		// is a string through pgx and a time.Time through lib/pq (D309).
+		TimeKind: dbmeta.TimeKinds(map[dbmeta.TimeKind][]string{
+			dbmeta.TimeDate:      {"DATE"},
+			dbmeta.TimeOfDay:     {"TIME"},
+			dbmeta.TimeOfDayZone: {"TIMETZ", "1266"},
+			dbmeta.TimeStamp:     {"TIMESTAMP"},
+			dbmeta.TimeStampZone: {"TIMESTAMPTZ"},
+		}),
 		IsBinary: dbmeta.BinaryNames("BYTEA"),
 		Syntax:   dbmeta.Syntax{DashComments: true, DollarQuotes: true, BlockComments: true, BeginEndBlocks: true},
 		// RETURNING sends the changed rows to the client (D264).
@@ -57,6 +66,9 @@ func init() {
 		Placeholder:    func(n int) string { return "$" + strconv.Itoa(n) },
 		VersionQuery:   `SHOW server_version`,
 		VersionColumns: 1,
+		VersionNum:     dbmeta.PostgresVersionNum,
+		// is_superuser is the setting that psql reads for its prompt (D309).
+		SuperuserQuery: `SELECT pg_catalog.current_setting('is_superuser')`,
 		ParseVersion:   parseVersion,
 
 		QuotingQuery:   `SHOW standard_conforming_strings`,

@@ -68,6 +68,15 @@ var (
 
 func init() {
 	dbmeta.RegisterDialect(dbmeta.SQLServer, &dbmeta.Info{
+		// IS_SRVROLEMEMBER is 1 for a login that is a member of sysadmin, 0 for
+		// one that is not, and NULL for a role that does not exist (D309).
+		SuperuserQuery: `SELECT IS_SRVROLEMEMBER('sysadmin')`,
+		TimeKind: dbmeta.TimeKinds(map[dbmeta.TimeKind][]string{
+			dbmeta.TimeDate:      {"DATE"},
+			dbmeta.TimeOfDay:     {"TIME"},
+			dbmeta.TimeStamp:     {"DATETIME", "DATETIME2", "SMALLDATETIME"},
+			dbmeta.TimeStampZone: {"DATETIMEOFFSET"},
+		}),
 		// The names are what go-mssqldb reports, which says DECIMAL for a NUMERIC
 		// column too. Measured on SQL Server 2025 (D245).
 		ColumnAlign: dbmeta.RightAligned("TINYINT", "SMALLINT", "INT", "BIGINT", "REAL", "FLOAT",

@@ -572,6 +572,17 @@ error)`. It is in dbmeta, because it is the same knowledge as the literal. The
 builder type is `dump.Loader`, and not `Writer`, because AGENTS.md keeps that name
 in usql.
 
+### A copy into a table that is read from the target (D310)
+
+`\copy` takes its rows from any query, and its table is the table of the target.
+`ResolveTable` finds the table that a name means, as the database does. `ReadTable`
+reads the columns, the constraints and the identity of that one table.
+`NewTargetLoader` makes the loader from that snapshot, for values that a driver of
+the dialect `from` gives, and `Loader.WithColumns` keeps the columns that the
+command names. `Capability.Load` says whether a dialect can take such a loader. It
+is true for Trino, Impala and Hive, which have no `Target`, because binding needs no
+binary literal. `Style.BindTimeAsText` makes SQLite bind a date as 1920-01-02.
+
 ## What cannot be dumped
 
 `dump.Support(dialect)` has two answers: whether the product can be a source,

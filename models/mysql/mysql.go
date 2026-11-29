@@ -107,6 +107,13 @@ func init() {
 			"FLOAT", "DOUBLE", "DECIMAL", "YEAR"),
 		// The mysql client of 8.0.19 and later prints binary types as 0x and
 		// upper case hex in a terminal (D258).
+		// A TIMESTAMP is a timestamp with no zone here, because the driver reads
+		// it in its own location and the server names no offset (D309).
+		TimeKind: dbmeta.TimeKinds(map[dbmeta.TimeKind][]string{
+			dbmeta.TimeDate:  {"DATE"},
+			dbmeta.TimeOfDay: {"TIME"},
+			dbmeta.TimeStamp: {"DATETIME", "TIMESTAMP"},
+		}),
 		IsBinary: dbmeta.BinaryNames("BINARY", "VARBINARY", "TINYBLOB", "BLOB", "MEDIUMBLOB", "LONGBLOB"),
 		// The syntax is usql's lexer flags for this product, and the fold
 		// is measured by scanEveryQuery (D143).
@@ -120,7 +127,13 @@ func init() {
 		ScanTypes:      true,
 		VersionQuery:   `SELECT VERSION()`,
 		VersionColumns: 1,
-		ParseVersion:   parseVersion,
+		VersionNum:     dbmeta.MySQLVersionNum,
+		// The SUPER privilege is granted at the global level, which is where
+		// USER_PRIVILEGES lists it. MySQL and MariaDB both list it for root (D309).
+		SuperuserQuery: `SELECT COUNT(*) > 0 FROM information_schema.USER_PRIVILEGES` +
+			` WHERE GRANTEE = CONCAT(QUOTE(SUBSTRING_INDEX(CURRENT_USER(), '@', 1)), '@',` +
+			` QUOTE(SUBSTRING_INDEX(CURRENT_USER(), '@', -1))) AND PRIVILEGE_TYPE = 'SUPER'`,
+		ParseVersion: parseVersion,
 
 		QuotingQuery:   `SELECT @@sql_mode`,
 		QuotingColumns: 1,

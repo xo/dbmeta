@@ -33,4 +33,7 @@ const (
 	// ErrCycle is the cycle error. The foreign keys of the tables run in a
 	// circle, and the product cannot add a foreign key after its table exists.
 	ErrCycle Error = "foreign keys form a cycle"
+	// ErrComputedColumn is the computed column error. The column is one that the
+	// target computes, so a loader does not move it and a row has no value for it.
+	ErrComputedColumn Error = "computed column"
 )

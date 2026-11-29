@@ -28,6 +28,11 @@ type Args struct {
 	// AccessMethod is the name pattern of an access method, which the
 	// operator classes and families of PostgreSQL take.
 	AccessMethod string
+	// Type is the name pattern of a type, which the operator classes and the
+	// operator families of PostgreSQL take, as the second pattern of psql's
+	// \dAc and \dAf does. An operator class matches it against its input type
+	// and an operator family against the types of its classes. See D309.
+	Type string
 	// Server is the name pattern of a foreign server, which the user mappings
 	// of PostgreSQL and the foreign tables of CrateDB take.
 	Server string
@@ -77,6 +82,7 @@ func (a Args) Map() map[string]any {
 		"parent_schema":    a.ParentSchema,
 		"partition_schema": a.PartitionSchema,
 		"access_method":    a.AccessMethod,
+		"type":             a.Type,
 		"server":           a.Server,
 		"database":         a.Database,
 	} {

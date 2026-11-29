@@ -45,6 +45,8 @@ func init() {
 	info.VersionQuery = versionQuery
 	info.VersionColumns = 2
 	info.ParseVersion = parseVersion
+	// The statement of MySQL was not measured on this product (D309).
+	info.SuperuserQuery = ""
 	dbmeta.RegisterDialect(dbmeta.MemSQL, &info)
 	register()
 }

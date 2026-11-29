@@ -234,6 +234,17 @@ not read `dbmeta` yet.
 
 ## Models
 
+### Measure the facts of D309 on the other dialects
+
+D309 gave eight dialects a `TimeKind`, six a `SuperuserQuery` and the PostgreSQL
+and MySQL families a `VersionNum`. ClickHouse, Vertica, Trino, Presto, Databend,
+Exasol, Firebird, HANA, Hive, Impala, Drill, BigQuery and the other products have
+no `TimeKind`. Their type names are in `test/align_test.go`, and each one needs a
+probe in `test/timekind_test.go`. ClickHouse, Vertica, HANA, Exasol and Firebird
+also have users, so each can have a `SuperuserQuery`. TiDB, Vitess and SingleStore
+take the names of MySQL for `TimeKind` and were not run. Redshift has
+`pg_user.usesuper` and no server runs here.
+
 ### Read the size and the clustered flag of an index
 
 D205 left `Index.Size` and `Index.Clustered` NULL on MariaDB and MySQL. The

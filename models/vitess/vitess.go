@@ -57,6 +57,8 @@ func init() {
 	info.VersionQuery = versionQuery
 	info.VersionColumns = 2
 	info.ParseVersion = parseVersion
+	// The statement of MySQL was not measured on this product (D309).
+	info.SuperuserQuery = ""
 	// vtgate refuses ALTER USER, so there is no statement to build.
 	info.ChangePassword = nil
 	dbmeta.RegisterDialect(dbmeta.Vitess, &info)

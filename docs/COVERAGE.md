@@ -7454,3 +7454,18 @@ ArangoDB, Druid, Elasticsearch, OpenSearch, Solr and SurrealDB. It passed for
 ArangoDB 3.12.14 with PostgreSQL 19 running, and the others were not run again
 with one.
 
+## Facts of a session and a column
+
+D309 added four facts that a client reads from the model of a dialect. Each was
+measured against a live server and against each driver that dburl names.
+
+| Fact | Dialects that answer | Source |
+| --- | --- | --- |
+| `TimeKind` | PostgreSQL, CockroachDB, CrateDB, MySQL, SQL Server, Oracle, SQLite, DuckDB | the type name that the driver reports. TiDB, Vitess and SingleStore take the names of MySQL and were not run |
+| `SuperuserQuery` | PostgreSQL, CockroachDB, CrateDB, MySQL and MariaDB, SQL Server, Oracle | `is_superuser`, `sys.users`, `information_schema.USER_PRIVILEGES`, `IS_SRVROLEMEMBER` and SYSDBA or the DBA role. Run as an administrator and as a user with no power |
+| `VersionNum` | PostgreSQL, CockroachDB, CrateDB, Redshift, the MySQL family | the version that the model parsed. Compared with `server_version_num` on PostgreSQL, CockroachDB and CrateDB |
+| `IsBinary` | SQLite and DuckDB were added | the BLOB type name |
+
+SQLite and DuckDB have no user, so they have no superuser statement. Redshift has
+one in `pg_user.usesuper`, and it was not measured, because no server runs here.
+

@@ -29,6 +29,7 @@ func init() {
 		// effect inside a transaction, so it comes before one. See docs/DUMP.md.
 		Binary:           func(hex string) string { return "X'" + hex + "'" },
 		ZoneInTimestamps: true,
+		BindTimeAsText:   true,
 		// A statement takes 32766 variables from release 3.32 and 999 before.
 		MaxRows:        500,
 		MaxParameters:  999,

@@ -198,6 +198,8 @@ read the connection string, so it is a kind of its own. D201 says why.
 | `\dAo` | `dbmeta.OperatorFamilyOperators` | `OperatorFamilyOperator` | no |
 | `\dAp` | `dbmeta.OperatorFamilyFunctions` | `OperatorFamilyFunction` | no |
 
+`\dAc` and `\dAf` take a second pattern, for the type, in `Args.Type`. See D309.
+
 ## Extensions
 
 | Command | Go value | Yields | usql today |
@@ -274,6 +276,18 @@ Two fields follow the same rule. `Column.PrimaryKey` is in the row MySQL and
 SQLite already select and costs PostgreSQL one join. `Function.ID` identifies a
 routine where the name does not, and `RoutineParameters` carries the same value
 so that the join is one expression everywhere.
+
+## Facts about a session and a column
+
+A client prints each value in one form for every database, and it needs a few
+facts that belong to one product. D309 holds them. `Dialect.TimeKind` says whether
+a column is a date, a time, a timestamp, with or without a zone, from the type name
+of the driver. `Dialect.SuperuserQuery` is the statement that says whether the
+session is a superuser, and `Dialect.ParseSuperuser` reads it, where the product
+has such a user. `Dialect.VersionNum` gives the integer form of the version, as
+`server_version_num` does on PostgreSQL. `Dialect.FormatBinary` and
+`Dialect.ColumnAlign` were there before. A dialect with no answer for one of these
+returns false, and a client falls back.
 
 ## Wiring usql up
 

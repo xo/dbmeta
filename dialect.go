@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"sync"
 )
 
@@ -312,6 +313,21 @@ type Info struct {
 	// one form for every dialect, and [BinaryNames] builds the function. See
 	// D258.
 	IsBinary func(*sql.ColumnType) bool
+	// SuperuserQuery reads whether the session user is a superuser, as one
+	// column that [Dialect.ParseSuperuser] reads. Empty when the product has no
+	// such user or the model measured none. A client shows it as the # of a
+	// prompt, and it is a read like the version query. See D309.
+	SuperuserQuery string
+	// VersionNum builds the one integer form of the version that the product
+	// reports, such as 180006 for PostgreSQL 18.6, from the version set that
+	// [Info.ParseVersion] returned. Nil when the product has no such form. See
+	// [PostgresVersionNum], [MySQLVersionNum] and D309.
+	VersionNum func(VersionSet) (int, bool)
+	// TimeKind says whether a column holds a date, a time or a timestamp, with
+	// or without a zone, from the type that a driver reports for it. Nil when
+	// the model records none. Each model measured the type names of its drivers
+	// against a live server, and [TimeKinds] builds the function. See D309.
+	TimeKind func(*sql.ColumnType) TimeKind
 	// Statements says what the statements of the product return, for
 	// [Dialect.Classify]. See D264.
 	Statements Statements
@@ -400,6 +416,46 @@ func (d Dialect) ParseVersion(cols []string) (VersionSet, error) {
 		return VersionSet{Display: "unknown"}, nil
 	}
 	return info.ParseVersion(cols)
+}
+
+// SuperuserQuery returns the statement that reads whether the session user is
+// a superuser, and how it reads. The caller runs it, scans the one column as a
+// string and passes it to [Dialect.ParseSuperuser].
+//
+// The second result is false when the model was not built, or the product has
+// no superuser, or the model measured no statement for it. A client treats that
+// as unknown. See D309.
+func (d Dialect) SuperuserQuery() (query string, ok bool) {
+	info, found := d.Info()
+	if !found || info.SuperuserQuery == "" {
+		return "", false
+	}
+	return info.SuperuserQuery, true
+}
+
+// ParseSuperuser reads the column that [Dialect.SuperuserQuery] returns. It
+// accepts on, true, t, yes and 1, and off, false, f, no and 0, in any case, which
+// are the forms that the products give. Any other text is [ErrInvalidSuperuser].
+func (d Dialect) ParseSuperuser(col string) (bool, error) {
+	switch strings.ToLower(strings.TrimSpace(col)) {
+	case "on", "true", "t", "yes", "y", "1":
+		return true, nil
+	case "off", "false", "f", "no", "n", "0":
+		return false, nil
+	}
+	return false, fmt.Errorf("reading %q: %w", col, ErrInvalidSuperuser)
+}
+
+// VersionNum returns the integer form of the version in s, such as 180006 for
+// PostgreSQL 18.6, which a client shows as SERVER_VERSION_NUM. The second result
+// is false when the product has no such form, when no model was built for d, or
+// when the version is unknown. See [Info.VersionNum].
+func (d Dialect) VersionNum(s VersionSet) (int, bool) {
+	info, ok := d.Info()
+	if !ok || info.VersionNum == nil {
+		return 0, false
+	}
+	return info.VersionNum(s)
 }
 
 // FollowUpQuery returns the second version statement for s, the set that

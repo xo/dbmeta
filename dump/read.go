@@ -55,6 +55,35 @@ func Read(ctx context.Context, m *dbmeta.Meta, db dbmeta.Queryer, f Filter) (*Sn
 	return snap, nil
 }
 
+// ReadTable reads one table into a [Snapshot], for a client that moves rows into
+// it, with the columns, the constraints and the identity of the table and nothing
+// else. It runs the queries of columns and constraints narrowed to the table, where
+// [Read] reads every kind of object of the schema. The names are the names that the
+// catalog holds, with no pattern, so [ResolveTable] gives them for a name that a
+// person typed. It returns [dbmeta.ErrNotFound] when the table does not exist. See D310.
+func ReadTable(ctx context.Context, m *dbmeta.Meta, db dbmeta.Queryer, schema, table string) (*Snapshot, error) {
+	escape := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace
+	r := &reader{m: m, db: db, one: &tableKey{schema, table}, flagged: map[tableKey][]string{},
+		filter: Filter{Schemas: []string{escape(schema)}, Tables: []string{escape(table)}, WithSystem: true}}
+	snap := &Snapshot{
+		Version: SnapshotVersion,
+		Dialect: string(m.Dialect()),
+		Server:  m.Version().String(),
+		Schemas: []Schema{},
+	}
+	if err := r.read(ctx, snap); err != nil {
+		return nil, err
+	}
+	for _, s := range snap.Schemas {
+		for _, t := range s.Tables {
+			if s.Name == schema && t.Name == table {
+				return snap, nil
+			}
+		}
+	}
+	return nil, fmt.Errorf("reading the table %s.%s: %w", schema, table, dbmeta.ErrNotFound)
+}
+
 // scope narrows a read with no schema named to the database of the connection, for
 // a product whose schema is its database, so that a dump of one database does not
 // take every database of the server. A connection that names no database reads
@@ -107,6 +136,11 @@ type reader struct {
 	m      *dbmeta.Meta
 	db     dbmeta.Queryer
 	filter Filter
+	// one is the table that the filter names, and the read stops after its columns
+	// and its constraints. The queries take the name as it is, because a product
+	// that has no escape in LIKE reads a backslash as a character, and the rows are
+	// held to the name again. See [ReadTable].
+	one *tableKey
 }
 
 // args is the argument that narrows a query to the one schema or table that the
@@ -174,9 +208,20 @@ func (r *reader) wantTable(schema, name string) bool {
 
 func (r *reader) read(ctx context.Context, snap *Snapshot) error {
 	a := r.args()
-	schemas, err := collect(dbmeta.Schemas.Each(ctx, r.m, r.db, a))
-	if err != nil {
-		return fmt.Errorf("reading schemas: %w", err)
+	// A table is a Name to the query of tables, and a Parent to the query of the
+	// columns and the constraints that belong to it.
+	ta, ca := a, a
+	if r.one != nil {
+		a.Schema = r.one.schema
+		ta.Schema, ta.Name = r.one.schema, r.one.table
+		ca.Schema, ca.Parent = r.one.schema, r.one.table
+	}
+	var schemas []dbmeta.Schema
+	if r.one == nil {
+		var err error
+		if schemas, err = collect(dbmeta.Schemas.Each(ctx, r.m, r.db, a)); err != nil {
+			return fmt.Errorf("reading schemas: %w", err)
+		}
 	}
 	byName := map[string]*Schema{}
 	add := func(name, comment string) *Schema {
@@ -195,7 +240,7 @@ func (r *reader) read(ctx context.Context, snap *Snapshot) error {
 			names[s.Name] = text(s.Comment)
 		}
 	}
-	tables, err := collect(dbmeta.Tables.Each(ctx, r.m, r.db, a))
+	tables, err := collect(dbmeta.Tables.Each(ctx, r.m, r.db, ta))
 	if err != nil {
 		return fmt.Errorf("reading tables: %w", err)
 	}
@@ -221,7 +266,7 @@ func (r *reader) read(ctx context.Context, snap *Snapshot) error {
 	// A product that lists its materialized views apart keeps their rows in a table
 	// of the same name, which is no table of the dump.
 	mviews := map[tableKey]dbmeta.MaterializedView{}
-	if dbmeta.MaterializedViews.Support(r.m) == dbmeta.Supported {
+	if r.one == nil && dbmeta.MaterializedViews.Support(r.m) == dbmeta.Supported {
 		rows, err := collect(dbmeta.MaterializedViews.Each(ctx, r.m, r.db, a))
 		if err != nil {
 			return fmt.Errorf("reading materialized views: %w", err)
@@ -306,20 +351,25 @@ func (r *reader) read(ctx context.Context, snap *Snapshot) error {
 			views[tableKey{s.Name, s.Views[j].Name}] = &s.Views[j]
 		}
 	}
-	if err := r.readPartitions(ctx, a, kept); err != nil {
-		return err
+	if r.one == nil {
+		if err := r.readPartitions(ctx, a, kept); err != nil {
+			return err
+		}
+		if err := r.readTableTypes(ctx, a, kept); err != nil {
+			return err
+		}
 	}
-	if err := r.readTableTypes(ctx, a, kept); err != nil {
-		return err
-	}
-	if err := r.readColumns(ctx, a, kept); err != nil {
+	if err := r.readColumns(ctx, ca, kept); err != nil {
 		return err
 	}
 	r.readVersioning(kept, snap)
-	if err := r.readConstraints(ctx, a, kept); err != nil {
+	if err := r.readConstraints(ctx, ca, kept); err != nil {
 		return err
 	}
 	r.primaryKeysFromColumns(kept)
+	if r.one != nil {
+		return nil
+	}
 	if err := r.readIndexes(ctx, a, kept, views); err != nil {
 		return err
 	}

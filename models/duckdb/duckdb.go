@@ -56,6 +56,15 @@ func init() {
 		// name. Measured on DuckDB (D245).
 		ColumnAlign: dbmeta.RightAligned("TINYINT", "SMALLINT", "INTEGER", "BIGINT", "HUGEINT",
 			"UTINYINT", "USMALLINT", "UINTEGER", "UBIGINT", "UHUGEINT", "FLOAT", "DOUBLE", "DECIMAL"),
+		// A BLOB scans as bytes (D258).
+		TimeKind: dbmeta.TimeKinds(map[dbmeta.TimeKind][]string{
+			dbmeta.TimeDate:      {"DATE"},
+			dbmeta.TimeOfDay:     {"TIME"},
+			dbmeta.TimeOfDayZone: {"TIMETZ"},
+			dbmeta.TimeStamp:     {"TIMESTAMP", "TIMESTAMP_S", "TIMESTAMP_MS", "TIMESTAMP_NS"},
+			dbmeta.TimeStampZone: {"TIMESTAMPTZ"},
+		}),
+		IsBinary: dbmeta.BinaryNames("BLOB"),
 		// The syntax was usql's lexer flags for this product, and the fold
 		// is measured by scanEveryQuery (D143). DuckDB's parser comes from
 		// PostgreSQL's, and on 1.5.5 it reads `$$x;y$$` and `$tag$a;b$tag$` as

@@ -44,6 +44,9 @@ func init() {
 	info.VersionColumns = 2
 	info.ParseVersion = parseVersion
 	info.ChangePassword = changePassword
+	// CrateDB has no is_superuser setting. sys.users has one row for each user
+	// and a column that says it (D309).
+	info.SuperuserQuery = `SELECT superuser FROM sys.users WHERE name = current_user`
 	// CrateDB has no COPY FROM STDIN, so it does not read rows from the client.
 	info.Statements.CopyFromStdin = false
 	// CrateDB has no format_type and its parser refuses the oid casts that the

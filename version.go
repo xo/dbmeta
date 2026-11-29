@@ -85,6 +85,36 @@ func ParseVersionNum(num int) Version {
 	return Version{Parts: []uint32{uint32(num / 10000), uint32(num % 10000)}}
 }
 
+// PostgresVersionNum is [Info.VersionNum] for a product that reports the
+// release of PostgreSQL that it is or claims to be, with the main version. It
+// builds the integer that PostgreSQL gives as server_version_num. Release 10
+// and later give the major release times 10000 plus the minor release, so
+// 18.6 is 180006. Earlier releases give three numbers of two digits, so 9.6.24
+// is 90624. It returns false for an unknown version. See D309.
+func PostgresVersionNum(s VersionSet) (int, bool) {
+	v := s.Main()
+	if v.Unknown || len(v.Parts) == 0 {
+		return 0, false
+	}
+	if v.Parts[0] < 10 {
+		return int(v.Parts[0])*10000 + int(v.part(1))*100 + int(v.part(2)), true
+	}
+	return int(v.Parts[0])*10000 + int(v.part(1)), true
+}
+
+// MySQLVersionNum is [Info.VersionNum] for the MySQL family. It builds the
+// integer that the client library of MySQL gives for the server version,
+// which is the major release times 10000, plus the minor release times 100,
+// plus the patch, so 8.0.36 is 80036. It returns false for an unknown version.
+// See D309.
+func MySQLVersionNum(s VersionSet) (int, bool) {
+	v := s.Main()
+	if v.Unknown || len(v.Parts) == 0 {
+		return 0, false
+	}
+	return int(v.Parts[0])*10000 + int(v.part(1))*100 + int(v.part(2)), true
+}
+
 // Compare compares v and ver, padding the shorter component list with zeros.
 // It returns a negative number when v is older, a positive number when v is
 // newer, and zero when they are the same. An unknown version is newer than

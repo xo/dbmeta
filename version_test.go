@@ -118,3 +118,42 @@ func TestVersionSet(t *testing.T) {
 		t.Errorf("expected the display line, got %s", got)
 	}
 }
+
+// TestVersionNumBuildsTheIntegerFormOfAVersion checks the two forms against
+// the numbers that the servers report (D309).
+func TestVersionNumBuildsTheIntegerFormOfAVersion(t *testing.T) {
+	t.Parallel()
+	set := func(s string) VersionSet {
+		var vs VersionSet
+		vs.Set("", ParseVersion(s))
+		return vs
+	}
+	for _, test := range []struct {
+		version string
+		fn      func(VersionSet) (int, bool)
+		want    int
+		ok      bool
+	}{
+		{"18.6", PostgresVersionNum, 180006, true},
+		{"19.0", PostgresVersionNum, 190000, true},
+		{"9.6.24", PostgresVersionNum, 90624, true},
+		{"8.0.2", PostgresVersionNum, 80002, true},
+		{"", PostgresVersionNum, 0, false},
+		{"8.0.36", MySQLVersionNum, 80036, true},
+		{"11.8.2-MariaDB", MySQLVersionNum, 110802, true},
+		{"26.10.0", MySQLVersionNum, 261000, true},
+		{"", MySQLVersionNum, 0, false},
+	} {
+		got, ok := test.fn(set(test.version))
+		if got != test.want || ok != test.ok {
+			t.Errorf("%q: got %d, %v, want %d, %v", test.version, got, ok, test.want, test.ok)
+		}
+	}
+	// ParseVersionNum reads back what PostgresVersionNum wrote
+	for _, s := range []string{"18.6", "9.6.24", "10.0"} {
+		num, _ := PostgresVersionNum(set(s))
+		if got := ParseVersionNum(num); got.Compare(ParseVersion(s)) != 0 {
+			t.Errorf("%s: %d reads back as %s", s, num, got)
+		}
+	}
+}

@@ -9,7 +9,7 @@ means an agent or a peer session suggested it and a maintainer has not confirmed
 "Open" means nobody has chosen yet. A decision that changes an earlier one
 says so in its status, as "Amends D50", and the earlier one says it back, as
 "Amended by D111". Read the status before the decision.
-138 of them amend or replace an earlier one, and a decision read without its
+139 of them amend or replace an earlier one, and a decision read without its
 amendment is worse than no decision.
 
 A new decision gets the next number and a file of its own. Add its row here.
@@ -292,7 +292,7 @@ file.
 | [D271](D271-a-cluster-node-gets-a-higher-process-limit.md) | A cluster node gets a higher process limit | Amends D269 |
 | [D272](D272-a-function-or-an-operator-is-matched-by-the-types-of-its-arguments.md) | A function or an operator is matched by the types of its arguments | Decided |
 | [D273](D273-a-statement-that-describes-a-result-is-built-here-and-run-by-the-caller.md) | A statement that describes a result is built here and run by the caller | Amends D56, amended by D274 |
-| [D274](D274-a-dump-is-built-here-as-statements-and-run-by-the-client.md) | A dump is built here as statements and run by the client | Amends D5, D56 and D273 |
+| [D274](D274-a-dump-is-built-here-as-statements-and-run-by-the-client.md) | A dump is built here as statements and run by the client | Amends D5, D56 and D273, amended by D310 |
 | [D275](D275-dump-names-the-types-of-dbimp-and-imports-none-of-them.md) | dump names the types of dbimp and imports none of them | Decided |
 | [D276](D276-the-mysql-model-reads-what-a-dump-needs-of-a-column-and-a-key.md) | The MySQL model reads what a dump needs of a column and a key | Decided |
 | [D277](D277-databases-whose-image-fails-to-pull-are-not-in-ci.md) | Databases whose image fails to pull are not in CI | Amends D40, D42 and D119 |
@@ -327,3 +327,5 @@ file.
 | [D306](D306-duckdb-reads-the-index-of-a-key-and-the-columns-of-an-index.md) | DuckDB reads the index of a key and the columns of an index | Amends D208 |
 | [D307](D307-the-dialect-says-whether-a-copy-reads-its-rows-from-the-client.md) | The dialect says whether a COPY reads its rows from the client | Decided |
 | [D308](D308-duckdb-says-which-objects-are-on-the-search-path.md) | DuckDB says which objects are on the search path | Amends D262 |
+| [D309](D309-the-model-says-what-a-client-needs-to-print-a-session-and-a-column.md) | The model says what a client needs to print a session and a column | Decided |
+| [D310](D310-a-loader-for-the-table-of-the-target.md) | A loader for the table of the target | Amends D274 |

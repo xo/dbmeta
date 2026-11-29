@@ -68,3 +68,16 @@ func TestAVariantReplacesTheStatementWhenItsParameterIsTrue(t *testing.T) {
 		}
 	}
 }
+
+// TestArgsNamesTheTypeParameter checks that Type reaches the map as the
+// parameter that the operator classes and families of PostgreSQL declare (D309).
+func TestArgsNamesTheTypeParameter(t *testing.T) {
+	t.Parallel()
+	want := map[string]any{"access_method": "btree", "type": "int%"}
+	if got := (Args{AccessMethod: "btree", Type: "int%"}).Map(); !maps.Equal(got, want) {
+		t.Errorf("Map: got %v, want %v", got, want)
+	}
+	if got := (Args{AccessMethod: "btree"}).Map(); len(got) != 1 {
+		t.Errorf("Map: got %v with Type unset, want the access method alone", got)
+	}
+}

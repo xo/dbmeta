@@ -126,6 +126,22 @@ var binaryProbes = map[dbmeta.Dialect]binaryProbe{
 		},
 		cols: []binaryColumn{{"blob", true}, {"text", false}, {"uuid", false}, {"int", false}},
 	},
+	dbmeta.SQLite3: {
+		setup: []string{
+			"CREATE TEMPORARY TABLE dbm_bin (b blob, t text, i integer, v varchar(8))",
+			"INSERT INTO dbm_bin VALUES (x'151c2f00ffab', 'abc', 1, 'abc')",
+		},
+		query: "SELECT b, t, i, v FROM dbm_bin",
+		cols:  []binaryColumn{{"blob", true}, {"text", false}, {"integer", false}, {"varchar", false}},
+	},
+	dbmeta.DuckDB: {
+		setup: []string{
+			"CREATE TEMPORARY TABLE dbm_bin (b blob, t varchar, u uuid, i integer)",
+			"INSERT INTO dbm_bin VALUES ('\\x15\\x1c\\x2f\\x00\\xff\\xab'::BLOB, 'abc', gen_random_uuid(), 1)",
+		},
+		query: "SELECT b, t, u, i FROM dbm_bin",
+		cols:  []binaryColumn{{"blob", true}, {"varchar", false}, {"uuid", false}, {"integer", false}},
+	},
 	dbmeta.Oracle: {
 		setup: []string{
 			"CREATE TABLE dbm_bin (r raw(8), l long raw, b blob, c clob, v varchar2(8), n number, staff_id raw(16), h raw(16))",

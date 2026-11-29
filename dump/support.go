@@ -10,6 +10,10 @@ import (
 // question about tables or columns, so there is nothing to read a schema from.
 const ErrNoCatalog Error = "no reader of tables and columns"
 
+// ErrNoPlaceholder is the no placeholder error. The model of the dialect names no
+// placeholder, so a statement cannot bind a value.
+const ErrNoPlaceholder Error = "no placeholder"
+
 // Capability says what a dump can do with a dialect, and why when it cannot, so
 // that a client refuses with a clear reason. See D274.
 type Capability struct {
@@ -27,6 +31,16 @@ type Capability struct {
 	// TargetWhy says why not, and is nil when Target is true. It wraps
 	// [dbmeta.ErrModelNotBuilt], [ErrNoTypes] or [ErrNoStyle].
 	TargetWhy error
+
+	// Load is true when a loader can move rows into a table of the dialect with
+	// placeholders: it has type functions, a statement style and a placeholder, and
+	// it needs no binary literal, which binding does not use. Trino, Impala and Hive
+	// load, and do not have a Target, because a script writes a binary literal and
+	// they have none. See [NewTargetLoader] and D310.
+	Load bool
+	// LoadWhy says why not, and is nil when Load is true. It wraps
+	// [dbmeta.ErrModelNotBuilt], [ErrNoTypes], [ErrNoStyle] or [ErrNoPlaceholder].
+	LoadWhy error
 }
 
 // Support reports what a dump can do with a dialect that is built into this
@@ -35,7 +49,7 @@ func Support(d dbmeta.Dialect) Capability {
 	var c Capability
 	if _, built := d.Info(); !built {
 		why := fmt.Errorf("the model of %s: %w", d, dbmeta.ErrModelNotBuilt)
-		return Capability{SourceWhy: why, TargetWhy: why}
+		return Capability{SourceWhy: why, TargetWhy: why, LoadWhy: why}
 	}
 	m, err := dbmeta.New(d, dbmeta.VersionSet{})
 	switch {
@@ -61,6 +75,17 @@ func Support(d dbmeta.Dialect) Capability {
 		c.TargetWhy = fmt.Errorf("%s has no binary literal: %w", d, ErrNoStyle)
 	default:
 		c.Target = true
+	}
+	info, _ := d.Info()
+	switch {
+	case terr != nil:
+		c.LoadWhy = terr
+	case serr != nil:
+		c.LoadWhy = serr
+	case info.Placeholder == nil:
+		c.LoadWhy = fmt.Errorf("%s: %w", d, ErrNoPlaceholder)
+	default:
+		c.Load = true
 	}
 	return c
 }

@@ -42,6 +42,8 @@ func init() {
 	}
 	info := *my
 	info.ParseVersion = parseVersion
+	// The statement of MySQL was not measured on this product (D309).
+	info.SuperuserQuery = ""
 	// TiDB parses CREATE PROCEDURE and refuses to run it, error 8108.
 	info.Syntax.BeginEndBlocks = false
 	dbmeta.RegisterDialect(dbmeta.TiDB, &info)

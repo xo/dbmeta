@@ -87,6 +87,15 @@ func init() {
 		IsBinary: isBinary,
 		// A RAW(16) is a GUID and prints as a UUID (D263).
 		IsGUID: isGUID,
+		// An Oracle DATE holds a time of day too, so it is a timestamp (D309).
+		TimeKind: dbmeta.TimeKinds(map[dbmeta.TimeKind][]string{
+			dbmeta.TimeStamp:     {"DATE", "TIMESTAMP"},
+			dbmeta.TimeStampZone: {"TIMESTAMP WITH TIME ZONE", "TIMESTAMP WITH LOCAL TIME ZONE"},
+		}),
+		// A session is a superuser when it connected AS SYSDBA or holds the DBA
+		// role. SYSTEM holds the role (D309).
+		SuperuserQuery: `SELECT CASE WHEN SYS_CONTEXT('USERENV', 'ISDBA') = 'TRUE'` +
+			` OR EXISTS (SELECT 1 FROM session_roles WHERE role = 'DBA') THEN 1 ELSE 0 END FROM dual`,
 		// The syntax is usql's lexer flags for this product, and the fold
 		// is measured by scanEveryQuery (D143).
 		Syntax:         dbmeta.Syntax{DashComments: true, BlockComments: true, BeginEndBlocks: true, AnonymousBlocks: true},

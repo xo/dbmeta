@@ -19,14 +19,23 @@ const defaultBatch = 500
 // binds each row, so both pick the same columns and the same types from one
 // plan (D274). A Loader builds statements and runs nothing.
 type Loader struct {
+	// source is the dialect of the driver that gives the values, and it is empty
+	// when the loader reads them with no rule of a product. target is the dialect
+	// of the table that takes them.
 	source, target dbmeta.Dialect
 	src, dst       Style
-	schema, table  string
-	cols           []loadColumn
-	key            []string
-	override       bool
-	identity       bool
-	snap           *Snapshot
+	// cross says that the table was read from another product than the target. A
+	// loader made by [NewTargetLoader] has a table of the target itself, so it is false.
+	cross bool
+	// computed are the columns of the table that the target computes, and that the
+	// loader does not move.
+	computed      map[string]bool
+	schema, table string
+	cols          []loadColumn
+	key           []string
+	override      bool
+	identity      bool
+	snap          *Snapshot
 	// selfRef is set for a table that has a foreign key to itself.
 	selfRef bool
 	// selfKey and selfRefKey are the column of that key and the column that it names, when
@@ -54,6 +63,43 @@ func NewLoader(s *Snapshot, schema, table string, target dbmeta.Dialect, p Polic
 	if err != nil {
 		return nil, err
 	}
+	return newLoader(s, schema, table, source, src, target, source != target, p)
+}
+
+// NewTargetLoader prepares the loader of one table that the snapshot reads from
+// the target itself, for values that another driver gives. \copy is the case: the
+// rows come from any query, and the table is read from the database that takes
+// them. The snapshot is the snapshot of the target, so its dialect is the target.
+//
+// from is the dialect of the driver that gives the values. The loader reads a
+// value by the rules of that product, which are a session clock and the byte order
+// of a uuid, and an empty from means the values carry neither. A dialect with no
+// statement style has no such rule either. The statements that SelectAll writes
+// need the style of a source, so SelectAll writes nothing for a loader with no
+// source. A column that the target computes is not moved. See D310.
+func NewTargetLoader(s *Snapshot, schema, table string, from dbmeta.Dialect, p Policy) (*Loader, error) {
+	var src Style
+	if from != "" {
+		// A product with no style has no rule to apply to its values.
+		src, _ = styleOf(from)
+	}
+	return newLoader(s, schema, table, from, src, dbmeta.Dialect(s.Dialect), false, p)
+}
+
+// SourceSession returns the statements that a client runs on the connection of
+// the dialect d before it reads the values that a loader takes from it, so that a
+// value is read in the zone that the loader assumes. It is empty for a product
+// whose values do not depend on the session, and for one with no statement style.
+// See [Loader.SourceSession] and D310.
+func SourceSession(d dbmeta.Dialect) []string {
+	style, err := styleOf(d)
+	if err != nil {
+		return nil
+	}
+	return style.Session
+}
+
+func newLoader(s *Snapshot, schema, table string, source dbmeta.Dialect, src Style, target dbmeta.Dialect, cross bool, p Policy) (*Loader, error) {
 	dst, err := styleOf(target)
 	if err != nil {
 		return nil, err
@@ -80,7 +126,8 @@ func NewLoader(s *Snapshot, schema, table string, target dbmeta.Dialect, p Polic
 	if t == nil {
 		return nil, fmt.Errorf("the snapshot has no table %s.%s: %w", schema, table, dbmeta.ErrNotFound)
 	}
-	l := &Loader{source: source, target: target, src: src, dst: dst, schema: schema, table: table, snap: s}
+	l := &Loader{source: source, target: target, src: src, dst: dst, cross: cross, schema: schema, table: table, snap: s,
+		computed: map[string]bool{}}
 	for _, c := range t.Constraints {
 		if c.Kind == "foreign key" && c.Ref != nil && c.Ref.Table == table && (c.Ref.Schema == "" || c.Ref.Schema == schema) {
 			l.selfRef = true
@@ -90,7 +137,8 @@ func NewLoader(s *Snapshot, schema, table string, target dbmeta.Dialect, p Polic
 		}
 	}
 	for _, c := range t.Columns {
-		if computedColumn(c) && source == target {
+		if computedColumn(c) && !cross {
+			l.computed[c.Name] = true
 			continue
 		}
 		cp := byName[schema+"."+table+"."+c.Name]
@@ -98,7 +146,7 @@ func NewLoader(s *Snapshot, schema, table string, target dbmeta.Dialect, p Polic
 		if c.Identity != "" {
 			l.identity = true
 		}
-		if source == target && (strings.EqualFold(c.Identity, "a") || strings.EqualFold(c.Identity, "always")) {
+		if !cross && (strings.EqualFold(c.Identity, "a") || strings.EqualFold(c.Identity, "always")) {
 			l.override = true
 		}
 	}
@@ -152,6 +200,45 @@ func (l *Loader) Columns() []string {
 	return out
 }
 
+// WithColumns returns a loader that moves the named columns, in the order given.
+// \copy with a column list is the case. The loader it returns plans nothing again.
+// A name that the table has no column for is [dbmeta.ErrNotFound], and a name of a
+// column that the target computes is [ErrComputedColumn]. A name given twice is
+// [ErrBadValue]. See D310.
+func (l *Loader) WithColumns(names ...string) (*Loader, error) {
+	if len(names) == 0 {
+		return nil, fmt.Errorf("naming no column of %s.%s: %w", l.schema, l.table, dbmeta.ErrNotFound)
+	}
+	byName := make(map[string]loadColumn, len(l.cols))
+	for _, c := range l.cols {
+		byName[c.name] = c
+	}
+	out := *l
+	out.cols = make([]loadColumn, 0, len(names))
+	out.identity, out.override = false, false
+	seen := map[string]bool{}
+	for _, name := range names {
+		c, ok := byName[name]
+		switch {
+		case seen[name]:
+			return nil, fmt.Errorf("the column %s.%s.%s is named twice: %w", l.schema, l.table, name, ErrBadValue)
+		case !ok && l.computed[name]:
+			return nil, fmt.Errorf("the column %s.%s.%s: %w", l.schema, l.table, name, ErrComputedColumn)
+		case !ok:
+			return nil, fmt.Errorf("the table %s.%s has no column %s: %w", l.schema, l.table, name, dbmeta.ErrNotFound)
+		}
+		seen[name] = true
+		out.cols = append(out.cols, c)
+		if c.col.Identity != "" {
+			out.identity = true
+		}
+		if !l.cross && (strings.EqualFold(c.col.Identity, "a") || strings.EqualFold(c.col.Identity, "always")) {
+			out.override = true
+		}
+	}
+	return &out, nil
+}
+
 // Ordered says that SelectAll orders the rows by the primary key, so that a dump
 // of the same table is the same twice. A table with no key has the order that the
 // source gives, and a dump of it is not reproducible.
@@ -161,6 +248,10 @@ func (l *Loader) Ordered() bool { return len(l.key) > 0 }
 // quoted names of the source and the order of the primary key. The client runs it
 // and passes each row to Insert or Args. dbmeta reads no row itself.
 func (l *Loader) SelectAll() string {
+	// A loader made by NewTargetLoader has no style of a source to write with.
+	if l.src.Quote == nil {
+		return ""
+	}
 	cols := make([]string, len(l.cols))
 	alias := ""
 	for i, c := range l.cols {
@@ -298,6 +389,10 @@ func (l *Loader) Args(rows [][]any) ([]any, error) {
 				return nil, fmt.Errorf("the column %s.%s.%s of row %d: %w", l.schema, l.table, c.name, i+1, err)
 			}
 			conv = l.boundClock(c, conv)
+			conv, err = l.boundText(c, conv)
+			if err != nil {
+				return nil, fmt.Errorf("the column %s.%s.%s of row %d: %w", l.schema, l.table, c.name, i+1, err)
+			}
 			// A NULL of a binary column is a typed nil for a product whose driver sends
 			// an untyped NULL as text, which the server refuses for a varbinary column.
 			// Another driver can read a typed nil as an empty value, so it is not
@@ -346,9 +441,29 @@ func (l *Loader) boundClock(c loadColumn, v any) any {
 	return v
 }
 
+// boundText binds a date or a time as the text that a script writes, for a target
+// that stores the text a driver gives it. A driver of SQLite binds a time.Time as
+// 1920-01-02 00:00:00+00:00, and a script writes 1920-01-02. A target with a session
+// clock has boundClock instead. See [Style.BindTimeAsText].
+func (l *Loader) boundText(c loadColumn, v any) (any, error) {
+	t, ok := v.(time.Time)
+	if !ok || !l.dst.BindTimeAsText || l.dst.SessionClock {
+		return v, nil
+	}
+	switch c.to.Kind {
+	case Date, TimeOfDay, LocalTimestamp, TimeOfDayOffset, Timestamp:
+		text, err := l.timeText(c.to.Kind, t)
+		if err != nil {
+			return nil, err
+		}
+		return strings.Trim(text, "'"), nil
+	}
+	return v, nil
+}
+
 // qualify writes the name of the table in a style.
 func (l *Loader) qualify(s Style) string {
-	g := &generator{style: s, snap: l.snap, cross: l.source != l.target}
+	g := &generator{style: s, snap: l.snap, cross: l.cross}
 	return g.qualified(l.schema, l.table)
 }
 

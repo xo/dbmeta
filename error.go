@@ -32,6 +32,10 @@ const (
 	ErrVersionTooOld Error = "version too old"
 	// ErrInvalidVersion is the invalid version error.
 	ErrInvalidVersion Error = "invalid version"
+	// ErrInvalidSuperuser is the invalid superuser error. The column that
+	// the superuser query returned is not a boolean in a form that
+	// [Dialect.ParseSuperuser] knows.
+	ErrInvalidSuperuser Error = "invalid superuser"
 	// ErrEmptyQuery is the empty query error. A statement resolved to no SQL.
 	ErrEmptyQuery Error = "empty query"
 	// ErrUnknownParam is the unknown parameter error. An argument was given a

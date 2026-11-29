@@ -50,6 +50,7 @@ func init() {
 		Placeholder:    func(n int) string { return "$" + strconv.Itoa(n) },
 		VersionQuery:   versionQuery,
 		VersionColumns: 1,
+		VersionNum:     dbmeta.PostgresVersionNum,
 		ParseVersion:   parseVersion,
 		ChangePassword: changePassword,
 	})

@@ -80,6 +80,12 @@ type Style struct {
 	// value from such a source as UTC, and binds a date or a time for such a
 	// target as text, which a driver sends unchanged.
 	SessionClock bool
+	// BindTimeAsText says that a value of a date or a time is bound as the text that
+	// a script writes for it, because the driver stores what it is given and gives a
+	// time.Time a form that the dump does not write. SQLite is one: it keeps text,
+	// and the driver binds 1920-01-02 as 1920-01-02 00:00:00+00:00. A product with a
+	// session clock binds the clock as text already.
+	BindTimeAsText bool
 	// TypedNullBinary says that a NULL for a binary column is bound as a nil byte
 	// slice and not as an untyped nil. The driver of SQL Server sends the second as
 	// text, and the server refuses to convert it.

@@ -57,6 +57,16 @@ const Reference = "3.50.4"
 func init() {
 	dbmeta.RegisterDialect(dbmeta.SQLite3, &dbmeta.Info{
 		ColumnAlign: columnAlign,
+		// A column declared BLOB scans as bytes through both drivers (D258).
+		// SQLite keeps no date type, so the name is the one that the column
+		// declares, and a driver reads only DATE, DATETIME and TIMESTAMP as a
+		// time (D309).
+		TimeKind: dbmeta.TimeKinds(map[dbmeta.TimeKind][]string{
+			dbmeta.TimeDate:  {"DATE"},
+			dbmeta.TimeOfDay: {"TIME"},
+			dbmeta.TimeStamp: {"DATETIME", "TIMESTAMP"},
+		}),
+		IsBinary: dbmeta.BinaryNames("BLOB"),
 		// The syntax is usql's lexer flags for this product, and the fold
 		// is measured by scanEveryQuery (D143).
 		Syntax: dbmeta.Syntax{Brackets: true, DashComments: true, BlockComments: true, Backticks: true, BeginEndBlocks: true},
