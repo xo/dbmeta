@@ -97,6 +97,10 @@ func functionStmt(kindFilter string) dbmeta.Stmt {
 		{
 			{Query: `, CASE WHEN NOT p.proisagg THEN pg_catalog.pg_get_functiondef(p.oid) WHEN ag.aggkind IS NOT NULL THEN ` + aggregateText(false) + ` END AS "definition"`},
 			{Min: v11, Query: `, CASE WHEN p.prokind <> 'a' THEN pg_catalog.pg_get_functiondef(p.oid) WHEN ag.aggkind IS NOT NULL THEN ` + aggregateText(true) + ` END AS "definition"`},
+			// CockroachDB has no regoperator type and no state size or moving
+			// aggregate columns in pg_aggregate, and release 26.4 refuses the
+			// statement for the type alone. Its aggregates have no definition.
+			{Key: "cockroachdb", Query: `, CASE WHEN p.prokind <> 'a' THEN pg_catalog.pg_get_functiondef(p.oid) END AS "definition"`},
 		},
 		{{Query: `, p.proleakproof AS "leakproof"`}},
 		{{Query: `, p.prosrc AS "prosrc"`}},

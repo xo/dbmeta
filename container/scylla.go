@@ -2,6 +2,7 @@ package container
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/xo/dbmeta"
 )
@@ -107,10 +108,24 @@ var scylla = product{
 	}},
 }
 
+// scyllaNoVersionCheck is scylla for release 2026.4 and later. It refuses the
+// option --disable-version-check as unrecognized and exits, and it creates a
+// keyspace with tablets by default, which refuses SimpleStrategy. The tests
+// create a keyspace with SimpleStrategy, as Cassandra needs, so tablets are off.
+func scyllaNoVersionCheck() product {
+	p := scylla
+	p.args = slices.DeleteFunc(slices.Clone(scylla.args), func(a string) bool {
+		return a == "--disable-version-check"
+	})
+	p.args = append(p.args, "--tablets-mode-for-new-keyspaces", "disabled")
+	return p
+}
+
 // Scylla is every ScyllaDB release dbmeta is tested against.
 //
 // None runs in CI, because the image pull failed there often enough to fail the
 // nightly run (D277). A person runs them before a release. 2025.1 and 2026.3 are
 // the two ends of the range.
 var Scylla = list{}.add(scylla, Verified, "2025.1", "2026.3").
-	add(scylla, Verified, "2026.1", "2026.2")
+	add(scylla, Verified, "2026.1", "2026.2").
+	add(scyllaNoVersionCheck(), Verified, "2026.4")

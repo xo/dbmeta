@@ -158,15 +158,6 @@ var Everything = Fixture{
 		// A publication of one table, for logical replication.
 		at("publication", `CREATE PUBLICATION dbmeta_fixture_pub FOR TABLE dbmeta_fixture.book`),
 
-		// A foreign server, a user mapping and a foreign table. The address
-		// answers nothing, which is fine, because nothing reads the table.
-		at("foreign server", `CREATE SERVER dbmeta_fixture_srv FOREIGN DATA WRAPPER jdbc`+
-			` OPTIONS (url 'jdbc:postgresql://127.0.0.1:1/')`),
-		at("user mapping", `CREATE USER MAPPING FOR crate SERVER dbmeta_fixture_srv`+
-			` OPTIONS ("user" 'crate')`),
-		at("foreign table", `CREATE FOREIGN TABLE dbmeta_fixture.remote (id integer)`+
-			` SERVER dbmeta_fixture_srv OPTIONS (schema_name 'doc', table_name 'remote')`),
-
 		// Rows, and statistics over them, so the column statistics query
 		// has values to report.
 		at("author rows", `INSERT INTO dbmeta_fixture.author (author_id, name, rating)`+
@@ -182,6 +173,17 @@ var Everything = Fixture{
 		at("refresh", `REFRESH TABLE dbmeta_fixture.author, dbmeta_fixture.book,`+
 			` dbmeta_fixture.region, dbmeta_fixture.shipment, dbmeta_fixture.sales`),
 		at("analyze", `ANALYZE`),
+
+		// A foreign server, a user mapping and a foreign table. The address
+		// answers nothing, which is fine, because nothing reads the table.
+		// They come after ANALYZE, because release 6.5 samples a foreign
+		// table too, and ANALYZE then fails on the address.
+		at("foreign server", `CREATE SERVER dbmeta_fixture_srv FOREIGN DATA WRAPPER jdbc`+
+			` OPTIONS (url 'jdbc:postgresql://127.0.0.1:1/')`),
+		at("user mapping", `CREATE USER MAPPING FOR crate SERVER dbmeta_fixture_srv`+
+			` OPTIONS ("user" 'crate')`),
+		at("foreign table", `CREATE FOREIGN TABLE dbmeta_fixture.remote (id integer)`+
+			` SERVER dbmeta_fixture_srv OPTIONS (schema_name 'doc', table_name 'remote')`),
 	},
 	Teardown: []Step{
 		// The publication and the foreign table name objects that the drops

@@ -13,6 +13,10 @@ const (
 	// ErrNotSupported is the not supported error. The model exists and the
 	// database cannot answer for that object.
 	ErrNotSupported Error = "not supported"
+	// ErrCopyFromStdinNotAlone is the copy from stdin not alone error. The
+	// text holds a COPY that reads its rows from the client and another
+	// statement, so the rows cannot follow the COPY. See [Dialect.CopyFromStdin].
+	ErrCopyFromStdinNotAlone Error = "copy from stdin is not the only statement"
 	// ErrModelNotBuilt is the model not built error. The model was left out of
 	// this binary by a build tag. It says nothing about what the database can
 	// do.

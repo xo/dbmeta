@@ -33,8 +33,8 @@ var mysql = product{
 //
 // 8.4 and 26.7 sit on either side of the only gate this model has for MySQL,
 // which is where a system variable moved in release 9.
-var MySQL = list{}.add(mysql, Tested, "8.4", "26.7").
-	add(mysql, Nightly, "9.7")
+var MySQL = list{}.add(mysql, Tested, "8.4", "26.10").
+	add(mysql, Nightly, "9.7", "26.7")
 
 // mysqlURL is the dburl style URL for the same server. The go-sql-driver DSN
 // mysqlDSN returns is not a URL, so a person cannot paste it into usql.

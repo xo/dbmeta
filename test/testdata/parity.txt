@@ -91,6 +91,21 @@ role_grants refused: clickhouse: ACCESS_DENIED (497): dbmeta_parity: Not enough 
 roles refused: clickhouse: ACCESS_DENIED (497): dbmeta_parity: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.users.
 tablespaces refused: clickhouse: ACCESS_DENIED (497): dbmeta_parity: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.storage_policies.
 
+[clickhouse@26.11/same/grantee]
+constraints refused: clickhouse: ACCESS_DENIED (497): dbmeta_parity: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.constraints.
+current_user the same rows with different values
+databases fewer rows than the administrator
+foreign_servers refused: clickhouse: ACCESS_DENIED (497): dbmeta_parity: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.named_collections.
+functions the same rows with different values
+index_columns refused: clickhouse: ACCESS_DENIED (497): dbmeta_parity: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.data_skipping_indices.
+indexes refused: clickhouse: ACCESS_DENIED (497): dbmeta_parity: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.data_skipping_indices.
+partitions refused: clickhouse: ACCESS_DENIED (497): dbmeta_parity: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.parts.
+policies refused: clickhouse: ACCESS_DENIED (497): dbmeta_parity: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.row_policies.
+privileges refused: clickhouse: ACCESS_DENIED (497): dbmeta_parity: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.grants.
+role_grants refused: clickhouse: ACCESS_DENIED (497): dbmeta_parity: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.role_grants.
+roles refused: clickhouse: ACCESS_DENIED (497): dbmeta_parity: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.users.
+tablespaces refused: clickhouse: ACCESS_DENIED (497): dbmeta_parity: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.storage_policies.
+
 [cockroachdb/same/grantee]
 current_user the same rows with different values
 databases the same rows with different values

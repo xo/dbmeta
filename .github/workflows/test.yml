@@ -288,7 +288,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       mariadb:
-        image: docker.io/library/mariadb:13.0
+        image: docker.io/library/mariadb:13.1
         env:
           MARIADB_ROOT_PASSWORD: P4ssw0rd
         ports:
@@ -299,7 +299,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
       mysql:
-        image: docker.io/library/mysql:26.7
+        image: docker.io/library/mysql:26.10
         env:
           MYSQL_ROOT_PASSWORD: P4ssw0rd
         ports:

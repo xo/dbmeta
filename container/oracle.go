@@ -268,6 +268,7 @@ var oracleNames = map[string]string{
 	"21.3.0":   "21c",
 	"23.9":     "23ai",
 	"23.26.3":  "26ai",
+	"23.26.4":  "26ai",
 }
 
 func oracleMajor(release string) string {
@@ -298,7 +299,7 @@ func oracleMajor(release string) string {
 // and can move under the tests without anyone deciding, which is what the
 // harness section of docs/PLAN.md warns about.
 var Oracle = list{}.add(oraclexe, Tested, "21.3.0").
-	add(oraclefree, Tested, "23.26.3").
+	add(oraclefree, Tested, "23.26.4").
 	add(oraclexe, Nightly, "11.2.0.2").
 	add(oraclefree, Nightly, "23.9").
 	add(oraclexe, Verified, "18.4.0").

@@ -72,5 +72,5 @@ var elasticsearch = product{
 // models/elasticsearch reads them. None runs in CI, because the image pull failed
 // there often enough to fail the whole run (D277). A person runs them before a
 // release.
-var Elasticsearch = list{}.add(elasticsearch, Verified, "8.19.23", "9.5.5").
+var Elasticsearch = list{}.add(elasticsearch, Verified, "8.19.23", "9.5.7").
 	add(elasticsearch, Verified, "9.4.8")

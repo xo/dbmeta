@@ -28,5 +28,5 @@ var mariadb = product{
 // ceiling is 13.0, the current stable. 11.8 is the long term release most
 // installations run, and it sits above the 11.5 gate where the view that
 // lists sequences arrived.
-var MariaDB = list{}.add(mariadb, Tested, "10.6", "13.0").
-	add(mariadb, Nightly, "10.11", "11.4", "11.8", "12.3")
+var MariaDB = list{}.add(mariadb, Tested, "10.6", "13.1").
+	add(mariadb, Nightly, "10.11", "11.4", "11.8", "12.3", "13.0")

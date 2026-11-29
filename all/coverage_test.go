@@ -217,7 +217,7 @@ func docs(t *testing.T) []string {
 func TestTheCoverageTableIsRight(t *testing.T) {
 	t.Parallel()
 	got, total := answers(t), len(dbmeta.Queries())
-	// | `models/postgres` | 55 | 55 | PostgreSQL 9.6 through 18 |
+	// | `models/postgres` | 55 | 55 | PostgreSQL 9.6 through 19 |
 	row := regexp.MustCompile(`(?m)^\| ` + "`" + `models/(\w+)` + "`" + ` \| ([^|]+?) \| (\d+) \|`)
 	body := read(t, filepath.Join("docs", "COVERAGE.md"))
 	seen := map[string]bool{}

@@ -343,6 +343,8 @@ func registerSettings() {
 			{
 				{Query: `, NULL AS "access"`},
 				{Min: v15, Query: `, pg_catalog.array_to_string(p.paracl, E'\n') AS "access"`},
+				// CrateDB 6.5 claims release 15 and has no pg_parameter_acl.
+				{Key: "cratedb", Query: `, NULL AS "access"`},
 			},
 			// current_setting gives the value with its unit, as psql's
 			// \dconfig prints it.
@@ -353,6 +355,7 @@ func registerSettings() {
 			{
 				{Query: ``},
 				{Min: v15, Query: `LEFT JOIN pg_catalog.pg_parameter_acl p ON p.parname = s.name`},
+				{Key: "cratedb", Query: ``},
 			},
 			// A setting name is not case sensitive, so the pattern is not
 			// either, which is how psql matches \dconfig *style* to DateStyle.

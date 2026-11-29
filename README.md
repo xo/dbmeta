@@ -292,23 +292,23 @@ and dbimp runs the tested ones on each push and the nightly ones at night
 
 ## PostgreSQL
 
-Supported from release 9.6 to release 18, which is ten major versions: 9.6, 10,
-11, 12, 13, 14, 15, 16, 17 and 18.
+Supported from release 9.6 to release 19, which is eleven major versions: 9.6,
+10, 11, 12, 13, 14, 15, 16, 17, 18 and 19.
 
 | Releases          | Tier     |
 | ----------------- | -------- |
-| 9.6, 12, 15, 18   | Tested   |
-| 10, 11, 13, 14, 16, 17 | Nightly  |
+| 9.6, 12, 15, 19   | Tested   |
+| 10, 11, 13, 14, 16, 17, 18 | Nightly  |
 
 Four releases are Tested: CI starts a real server for each and runs the
 integration tests on every change. They are the floor, the ceiling and one on
 each side of the middle, which is the smallest set that catches every fault
 found so far. Testing only the newest catches two of the six.
 
-The other six are Nightly, and CI runs them once a night. `dbrun` runs any of
-the ten on a development machine.
+The other seven are Nightly, and CI runs them once a night. `dbrun` runs any of
+the eleven on a development machine.
 
-Every query is executed against a real server at all ten releases by `dbrun`,
+Every query is executed against a real server at all eleven releases by `dbrun`,
 which also checks that the columns returned match the fields
 declared and that a field the server is too old for arrives as NULL. The
 objects PostgreSQL did not have before release 10 are refused there rather than
@@ -357,7 +357,7 @@ Everything else is in [`docs/`](docs/):
 | Document | What it holds |
 | --- | --- |
 | [`PLAN.md`](docs/PLAN.md) | The plan: the purpose, the architecture, what exists, the testing plan and the open questions for a maintainer. |
-| [`decisions/`](docs/decisions/README.md) | Every decision, 306 of them, one file each, with the reasoning and what was rejected. The index lists them with their status, because 137 amend or replace an earlier one. |
+| [`decisions/`](docs/decisions/README.md) | Every decision, 307 of them, one file each, with the reasoning and what was rejected. The index lists them with their status, because 137 amend or replace an earlier one. |
 | [`NULLS.md`](docs/NULLS.md) | One rule: never collapse a NULL. |
 | [`COVERAGE.md`](docs/COVERAGE.md) | What each database can and cannot answer, per object kind, and which analogues were rejected and why. |
 | [`COMMANDS.md`](docs/COMMANDS.md) | Every `psql` metadata command mapped to the Go value that answers it, which is what wiring up a client needs. |
@@ -451,7 +451,7 @@ gofmt -l . && go vet ./... && go build ./... && go test -race -count=2 ./...
 To run the integration tests, start a server and point the test module at it:
 
 ```sh
-cd test && go run ./cmd/dbrun test postgres-18
+cd test && go run ./cmd/dbrun test postgres-19
 ```
 
 `dbrun test tested nightly verified` runs every supported release of every

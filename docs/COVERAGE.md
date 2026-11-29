@@ -31,7 +31,7 @@ rather than reading one.
 
 | Model | Answers | Of | Tested against |
 | --- | --- | --- | --- |
-| `models/postgres` | 69 | 80 | PostgreSQL 9.6 through 18 |
+| `models/postgres` | 69 | 80 | PostgreSQL 9.6 through 19 |
 | `models/mysql` | 33 on MariaDB, 31 on MySQL | 80 | MariaDB 10.6 to 13.0, MySQL 8.4 to 26.7 |
 | `models/sqlite3` | 15 | 80 | both drivers: mattn/go-sqlite3 and modernc.org/sqlite |
 | `models/duckdb` | 23 | 80 | duckdb/duckdb-go, the driver usql uses |
@@ -7407,3 +7407,40 @@ with ODPS-0420095 "You have NO privilege 'odps:CreateInstance'". The grants are 
 `TestPrivilegeParity` records the section `[maxcompute/same/reader]`. The only kind that
 differs is CurrentUser, which answers with the reader instead of the administrator. Every
 other kind returns the same rows to the reader as to the administrator.
+
+## Releases moved on 2026-11-29
+
+PostgreSQL 19 came out, and every product pin moved to its newest release. A
+Tested or Nightly release ran the whole test module through `dbrun test`. A
+Verified release ran the same way on a development machine. The only failure
+that every run shared was `TestStatusCallsTheRunnerTwice`, which fails here
+because other sessions left stopped containers on this machine.
+
+| Product | Moved to | What the run found |
+| --- | --- | --- |
+| PostgreSQL | 19 is Tested, 18 is Nightly | One fix in a test. Release 19 writes a `pg_lsn` with eight digits after the slash, so the skip LSN of a subscription is `0/00000000`. Parity matches release 18 |
+| MariaDB | 13.1 is Tested, 13.0 is Nightly | Nothing |
+| MySQL | 26.10 is Tested, 26.7 is Nightly | Nothing |
+| Oracle | 26ai is 23.26.4 | Nothing |
+| CockroachDB | 26.4.1 | The aggregate definition used the type `regoperator`, which CockroachDB does not have, and release 26.4 refuses the statement for that alone. An aggregate has no definition there now |
+| CrateDB | 6.5.1 | ANALYZE samples a foreign table in release 6.5, so the fixture makes the foreign server after it. The release claims PostgreSQL 15 and has no `pg_parameter_acl`, so `Settings` pads the access column |
+| ClickHouse | 26.11 | The image refuses an exec as root, so `dbrun` runs its ready and init commands as `clickhouse`. `Functions` differs between the administrator and the grantee, and `parity.txt` records it for this release |
+| ScyllaDB | 2026.4 | The release refuses the option `--disable-version-check` and makes a keyspace with tablets by default, so its container drops the option and turns tablets off |
+| Presto | 0.300 | Nothing |
+| QuestDB | 10.2.0 | Nothing |
+| YDB | 26.4.1.2 | Nothing |
+| Neo4j | 2026.10.2 and 5.26.34 | Nothing |
+| ArangoDB | 3.12.14 | Nothing |
+| rqlite | 10.8.0 | Nothing |
+| Druid | 39.0.0 | Nothing |
+| Elasticsearch | 9.5.7 | Nothing |
+| OpenSearch | 3.10.1 | Nothing |
+| Solr | 10.1.0 | Nothing |
+| SurrealDB | 4.0.1 | Nothing |
+
+`TestASourceOnlyDumpReadsATable` needs a PostgreSQL server to copy into, and it
+reports that the fixture has no row when none runs. It did so for Presto,
+ArangoDB, Druid, Elasticsearch, OpenSearch, Solr and SurrealDB. It passed for
+ArangoDB 3.12.14 with PostgreSQL 19 running, and the others were not run again
+with one.
+

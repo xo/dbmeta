@@ -256,7 +256,12 @@ func TestPass3Publications(t *testing.T) {
 		check("password required", s.PasswordRequired, 16, true)
 		check("run as owner", s.RunAsOwner, 16, true)
 		check("failover", s.Failover, 17, false)
-		checkText("skip lsn", s.SkipLSN, 15, "0/0")
+		// release 19 writes a pg_lsn with eight digits after the slash
+		lsn := "0/0"
+		if release >= 19 {
+			lsn = "0/00000000"
+		}
+		checkText("skip lsn", s.SkipLSN, 15, lsn)
 
 		// the connection string is a kind of its own, and the fixture
 		// runs as a superuser

@@ -30,8 +30,8 @@ var postgres = product{
 
 // PostgreSQL is every PostgreSQL release dbmeta supports.
 //
-// All ten majors from 9.6, which is further back than psql itself goes: psql
+// All eleven majors from 9.6, which is further back than psql itself goes: psql
 // dropped 9.6 in release 20, so the queries for it are translated from an
 // older checkout. See D20 and hard rule 5.
-var PostgreSQL = list{}.add(postgres, Tested, "9.6", "12", "15", "18").
-	add(postgres, Nightly, "10", "11", "13", "14", "16", "17")
+var PostgreSQL = list{}.add(postgres, Tested, "9.6", "12", "15", "19").
+	add(postgres, Nightly, "10", "11", "13", "14", "16", "17", "18")

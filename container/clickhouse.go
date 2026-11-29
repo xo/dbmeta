@@ -106,4 +106,13 @@ func clickHouseHTTP(user string) func(port int) string {
 
 // ClickHouse is every ClickHouse release dbmeta is tested against.
 var ClickHouse = list{}.add(clickhouse, Verified, "25.8", "26.9").
-	add(clickhouse, Verified, "25.3", "26.8")
+	add(clickhouse, Verified, "25.3", "26.8").
+	add(clickhouseExecUser(), Verified, "26.11")
+
+// clickhouseExecUser is clickhouse for release 26.11, whose image refuses an
+// exec as root.
+func clickhouseExecUser() product {
+	p := clickhouse
+	p.execUser = "clickhouse"
+	return p
+}

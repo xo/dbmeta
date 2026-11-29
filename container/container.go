@@ -178,6 +178,11 @@ type Server struct {
 	// Empty for every product but SAP HANA, which will not start under the
 	// default open file limit.
 	RunFlags []string
+	// ExecUser is the user that the ready and init commands run as, passed
+	// to exec as --user. It is empty for the user the image runs as. The
+	// image of ClickHouse 26.11 refuses an exec as root with a setresgid
+	// error, so it names clickhouse.
+	ExecUser string
 	// Init is a command run inside the container once it is ready, for a
 	// server whose catalog or user is not there until it is installed.
 	//
@@ -339,7 +344,7 @@ func (s Server) ReadyArgs(name string) []string {
 	if len(s.Ready) == 0 {
 		return nil
 	}
-	return append([]string{"exec", name}, s.Ready...)
+	return append(s.execArgs(false, name), s.Ready...)
 }
 
 // InitArgs returns the arguments that install the catalog in the named
@@ -351,9 +356,9 @@ func (s Server) InitArgs(name string) []string {
 	}
 	if s.InitInput != "" {
 		// -i keeps standard input open, so that InitInput reaches Init.
-		return append([]string{"exec", "-i", name}, s.Init...)
+		return append(s.execArgs(true, name), s.Init...)
 	}
-	return append([]string{"exec", name}, s.Init...)
+	return append(s.execArgs(false, name), s.Init...)
 }
 
 // RemoveArgs returns the arguments that stop and remove the named container.
@@ -438,6 +443,19 @@ func (s Server) Environ() []string {
 	return out
 }
 
+// execArgs starts a podman exec of the named container, as the user that
+// [Server.ExecUser] names when it names one.
+func (s Server) execArgs(stdin bool, name string) []string {
+	args := []string{"exec"}
+	if stdin {
+		args = append(args, "-i")
+	}
+	if s.ExecUser != "" {
+		args = append(args, "--user", s.ExecUser)
+	}
+	return append(args, name)
+}
+
 // All returns every server, PostgreSQL first.
 func All() []Server {
 	return slices.Concat(PostgreSQL, MariaDB, MySQL, SQLServer, Oracle, Cassandra, ClickHouse, Trino, Presto, Firebird, HANA, Hive, Exasol, Vertica, Scylla, Couchbase, SurrealDB, Neo4j, ArangoDB, InfluxDB, CrateDB, Rqlite, LibSQL, Pinot, Databend, Avatica, Phoenix, Druid, Qdrant,
@@ -505,6 +523,8 @@ type product struct {
 	init      []string
 	initInput string
 	runFlags  []string
+	// execUser is [Server.ExecUser].
+	execUser string
 	// seed is [Server.Seed].
 	seed string
 	// runImage is [Server.RunImage].
@@ -568,6 +588,7 @@ func (l list) add(p product, tier Tier, versions ...string) list {
 			Init:       p.init,
 			InitInput:  p.initInput,
 			RunFlags:   p.runFlags,
+			ExecUser:   p.execUser,
 			Seed:       p.seed,
 			RunImage:   p.runImage,
 			Args:       p.args,

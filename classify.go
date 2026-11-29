@@ -38,6 +38,10 @@ type Statements struct {
 	// rows, as EXEC does. True for SQL Server. In every other product EXECUTE
 	// runs a prepared statement and returns no rows.
 	ExecuteReturnsRows bool
+	// CopyFromStdin says that COPY table FROM STDIN reads its rows from the
+	// client, which sends them after the statement. True for PostgreSQL and
+	// CockroachDB. See [Dialect.CopyFromStdin] and D307.
+	CopyFromStdin bool
 }
 
 // Classify says what a client does with a statement. It returns the command
@@ -59,6 +63,49 @@ func (d Dialect) Classify(stmt string) (tag string, rows bool) {
 	}
 	tag, rows = classify(stmt, info)
 	return tag, rows || info.EveryStatementIsAQuery
+}
+
+// CopyFromStdin says whether stmt is a COPY that reads its rows from the
+// client, such as COPY t (a, b) FROM STDIN. The client sends the rows after
+// the statement, up to a line that holds only \., and it can do that only
+// when the COPY is the one statement of the text. If the text holds a COPY
+// FROM STDIN and any other statement, it returns true and
+// [ErrCopyFromStdinNotAlone]. A STDIN inside a string, a quoted name or a
+// comment does not count, and neither does a COPY TO STDOUT, a COPY from a
+// file or a COPY from a program. A dialect that does not read rows from the
+// client returns false. See D307.
+func (d Dialect) CopyFromStdin(stmt string) (bool, error) {
+	info, _ := d.Info()
+	if info == nil || !info.Statements.CopyFromStdin {
+		return false, nil
+	}
+	toks := lex(stmt, info.Syntax)
+	var count int
+	var found bool
+	for start := 0; start < len(toks); {
+		end := start
+		for end < len(toks) && (toks[end].kind != 'p' || toks[end].text != ";" || toks[end].depth != 0) {
+			end++
+		}
+		if end > start {
+			count++
+			found = found || copyFromStdin(toks[start:end])
+		}
+		start = end + 1
+	}
+	if found && count > 1 {
+		return true, ErrCopyFromStdinNotAlone
+	}
+	return found, nil
+}
+
+// copyFromStdin says that the tokens of one statement are COPY ... FROM STDIN.
+func copyFromStdin(toks []token) bool {
+	if toks[0].kind != 'w' || toks[0].text != "COPY" {
+		return false
+	}
+	i := topWord(toks, 1, "FROM")
+	return i >= 0 && i+1 < len(toks) && toks[i+1].kind == 'w' && toks[i+1].text == "STDIN"
 }
 
 // token is a word, a mark or something that a word must not match, such as a

@@ -51,7 +51,8 @@ func init() {
 		IsBinary: dbmeta.BinaryNames("BYTEA"),
 		Syntax:   dbmeta.Syntax{DashComments: true, DollarQuotes: true, BlockComments: true, BeginEndBlocks: true},
 		// RETURNING sends the changed rows to the client (D264).
-		Statements:     dbmeta.Statements{Returning: dbmeta.ReturningRows},
+		// COPY FROM STDIN reads its rows from the client (D307).
+		Statements:     dbmeta.Statements{Returning: dbmeta.ReturningRows, CopyFromStdin: true},
 		Fold:           dbmeta.FoldLower,
 		Placeholder:    func(n int) string { return "$" + strconv.Itoa(n) },
 		VersionQuery:   `SHOW server_version`,

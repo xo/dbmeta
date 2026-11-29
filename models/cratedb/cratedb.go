@@ -44,6 +44,8 @@ func init() {
 	info.VersionColumns = 2
 	info.ParseVersion = parseVersion
 	info.ChangePassword = changePassword
+	// CrateDB has no COPY FROM STDIN, so it does not read rows from the client.
+	info.Statements.CopyFromStdin = false
 	// CrateDB has no format_type and its parser refuses the oid casts that the
 	// PostgreSQL statement writes, so it names no type. See D273.
 	info.TypeNames = nil

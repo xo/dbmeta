@@ -128,4 +128,5 @@ func surrealDBURL(user, auth string) func(port int) string {
 // night (D120, D164). 2.7.0 answers one kind, because a 2.x statement
 // cannot read INFO as a value.
 var SurrealDB = list{}.add(surrealdb, Verified, "2.7.0", "3.3.4").
-	add(surrealdb, Verified, "3.1.6", "3.2.6")
+	add(surrealdb, Verified, "3.1.6", "3.2.6").
+	add(surrealdb, Verified, "4.0.1")

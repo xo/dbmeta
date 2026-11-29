@@ -325,3 +325,4 @@ file.
 | [D304](D304-a-basic-dump-of-seven-more-products.md) | A basic dump of seven more products | Decided |
 | [D305](D305-a-source-only-dump-of-sixteen-products.md) | A source only dump of sixteen products | Decided |
 | [D306](D306-duckdb-reads-the-index-of-a-key-and-the-columns-of-an-index.md) | DuckDB reads the index of a key and the columns of an index | Amends D208 |
+| [D307](D307-the-dialect-says-whether-a-copy-reads-its-rows-from-the-client.md) | The dialect says whether a COPY reads its rows from the client | Decided |

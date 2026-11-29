@@ -39,7 +39,7 @@ every other agent read the same rules. Edit this file, not that one.
 
 Two before anything else. `docs/NULLS.md` is the shortest and the one that cost
 the most to learn. `docs/decisions/` holds every decision, one file each, and
-`docs/decisions/README.md` is a table of all 306. Read the status, because 137
+`docs/decisions/README.md` is a table of all 307. Read the status, because 137
 of them amend or replace an earlier one. Do not decide an open question on
 your own. They are at the end of `docs/PLAN.md`. Ask the maintainers.
 
@@ -548,7 +548,7 @@ Do not write that list in the workflow from memory. It lives in `container/`,
 Go first and then the YAML. See D42 and D54.
 
 CI uses no database that is preinstalled on the runner. `dbrun` starts every
-release, and the compare job runs MariaDB 13.0 and MySQL 26.7 as service
+release, and the compare job runs MariaDB 13.1 and MySQL 26.10 as service
 containers to check that the two products answer the same way (D44).
 
 ## Writing documentation
