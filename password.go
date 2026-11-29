@@ -36,8 +36,9 @@ import (
 // # Why escaping needs the session
 //
 // There is no fixed rule. Whether a backslash escapes the next character
-// inside a string literal is a server setting: sql_mode on MySQL and MariaDB,
-// standard_conforming_strings on PostgreSQL. Getting it wrong is not a mangled
+// inside a string literal is a server setting on MySQL and MariaDB, which is
+// sql_mode. PostgreSQL has one too, standard_conforming_strings, and its E form
+// reads the same under both settings, so it needs no state (D313). Getting it wrong is not a mangled
 // password, it is the literal swallowing the rest of the statement. With
 // quote doubling alone and the password x\ a real MariaDB was sent
 //
@@ -74,7 +75,7 @@ type Quoting struct {
 	// inside a string literal.
 	//
 	// It is sql_mode not containing NO_BACKSLASH_ESCAPES on MySQL and MariaDB,
-	// and standard_conforming_strings being off on PostgreSQL. SQL Server has
+	// and standard_conforming_strings being off on Vertica. SQL Server has
 	// no such setting and leaves this absent.
 	BackslashEscapes sql.Null[bool]
 }
@@ -164,7 +165,7 @@ func (d Dialect) ChangePassword(c PasswordChange, q Quoting) (string, error) {
 // It doubles the quote always, and doubles a backslash when the session says a
 // backslash escapes. That second part is why this takes the state rather than
 // being a plain function: on MySQL and MariaDB the answer changes with
-// sql_mode, and on PostgreSQL with standard_conforming_strings.
+// sql_mode, and on Vertica with standard_conforming_strings.
 //
 // It is exported because a model outside this repository needs the same rule,
 // and because the rule is the thing worth reviewing once.

@@ -9,7 +9,7 @@ means an agent or a peer session suggested it and a maintainer has not confirmed
 "Open" means nobody has chosen yet. A decision that changes an earlier one
 says so in its status, as "Amends D50", and the earlier one says it back, as
 "Amended by D111". Read the status before the decision.
-141 of them amend or replace an earlier one, and a decision read without its
+142 of them amend or replace an earlier one, and a decision read without its
 amendment is worse than no decision.
 
 A new decision gets the next number and a file of its own. Add its row here.
@@ -74,7 +74,7 @@ file.
 | [D53](D053-one-canonical-expectation-checked-in-that-every.md) | One canonical expectation, checked in, that every database must meet | Decided |
 | [D54](D054-sql-server-covers-every-release-that-ships-a.md) | SQL Server covers every release that ships a Linux container | Amended by D63 |
 | [D55](D055-the-current-user-moves-here-changing-a-password.md) | The current user moves here. Changing a password does not | Decided |
-| [D56](D056-the-password-statement-is-built-here-and-run-by.md) | The password statement is built here and run by the caller | Amends D5, amended by D127, D273 and D274 |
+| [D56](D056-the-password-statement-is-built-here-and-run-by.md) | The password statement is built here and run by the caller | Amends D5, amended by D127, D273, D274 and D313 |
 | [D57](D057-a-windows-machine-is-how-a-pre-2017-sql-server.md) | A Windows machine is how a pre 2017 SQL Server gets tested, and it is Verified | Decided |
 | [D58](D058-one-gitignore-in-the-repository-root.md) | One .gitignore, in the repository root | Decided |
 | [D59](D059-oracle-is-tested-with-go-ora-v2-until-v3-tags.md) | Oracle is tested with go-ora v2 until v3 tags its fix | Amends D52, amended by D136 and D157 |
@@ -331,3 +331,4 @@ file.
 | [D310](D310-a-loader-for-the-table-of-the-target.md) | A loader for the table of the target | Amends D274 |
 | [D311](D311-the-model-quotes-a-string-and-a-name.md) | The model quotes a string and a name | Amends D127 |
 | [D312](D312-the-dialect-splits-a-qualified-name.md) | The dialect splits a qualified name | Amends D143 |
+| [D313](D313-postgresql-quoting-needs-no-session.md) | PostgreSQL quoting needs no session | Amends D56 |

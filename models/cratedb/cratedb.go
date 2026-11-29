@@ -85,12 +85,10 @@ func parseVersion(cols []string) (dbmeta.VersionSet, error) {
 // changePassword builds ALTER USER ... SET (password = ...), which is how
 // CrateDB sets a password. It has no old password clause and ignores
 // PasswordChange.Old.
-func changePassword(c dbmeta.PasswordChange, q dbmeta.Quoting) (string, error) {
-	if !q.BackslashEscapes.Valid {
-		return "", dbmeta.ErrQuotingUnknown
-	}
+func changePassword(c dbmeta.PasswordChange, _ dbmeta.Quoting) (string, error) {
+	// CrateDB has no backslash escape, so the literal needs no session state.
 	return "ALTER USER " + dbmeta.QuoteIdentifier(c.User, `"`, `"`) +
-		" SET (password = " + dbmeta.QuoteLiteral(c.Password, q) + ")", nil
+		" SET (password = " + dbmeta.QuoteLiteral(c.Password, dbmeta.Quoting{}) + ")", nil
 }
 
 // share registers the postgres model's binding of q for CrateDB.

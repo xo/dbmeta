@@ -71,9 +71,6 @@ func init() {
 		SuperuserQuery: `SELECT pg_catalog.current_setting('is_superuser')`,
 		ParseVersion:   parseVersion,
 
-		QuotingQuery:   `SHOW standard_conforming_strings`,
-		QuotingColumns: 1,
-		ParseQuoting:   parseQuoting,
 		ChangePassword: changePassword,
 		TypeNames:      typeNames,
 	})
@@ -348,32 +345,18 @@ func registerColumns() {
 	})
 }
 
-// parseQuoting reads standard_conforming_strings.
-//
-// On means a backslash is an ordinary character, which is the default since
-// release 9.1 and is what almost every server reports. Off means a backslash
-// escapes, and then a password carrying one has to have it doubled.
-func parseQuoting(cols []string) (dbmeta.Quoting, error) {
-	if len(cols) == 0 {
-		return dbmeta.Quoting{}, dbmeta.ErrQuotingUnknown
-	}
-	off := !strings.EqualFold(strings.TrimSpace(cols[0]), "on")
-	return dbmeta.Quoting{
-		BackslashEscapes: sql.Null[bool]{V: off, Valid: true},
-	}, nil
-}
-
 // changePassword builds ALTER USER ... PASSWORD.
 //
 // PostgreSQL takes the password as a string literal and the role as an
 // identifier, so the two are quoted by different rules. It has no old password
 // clause and ignores PasswordChange.Old.
-func changePassword(c dbmeta.PasswordChange, q dbmeta.Quoting) (string, error) {
-	if !q.BackslashEscapes.Valid {
-		return "", dbmeta.ErrQuotingUnknown
-	}
+//
+// A password with a backslash is written in the E form, which reads the same
+// whatever standard_conforming_strings is, so the statement needs no session
+// state. See D313.
+func changePassword(c dbmeta.PasswordChange, _ dbmeta.Quoting) (string, error) {
 	return "ALTER USER " + dbmeta.QuoteIdentifier(c.User, `"`, `"`) +
-		" PASSWORD " + dbmeta.QuoteLiteral(c.Password, q), nil
+		" PASSWORD " + literal(c.Password), nil
 }
 
 // sizeOf is the bytes on disk of a relation, as pg_table_size counts them. The

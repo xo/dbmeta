@@ -48,10 +48,9 @@ func TestChangePasswordPostgres(t *testing.T) {
 			if err != nil {
 				t.Fatalf("reading the quoting state: %v", err)
 			}
-			if !q.BackslashEscapes.Valid {
-				t.Fatal("expected the server to report standard_conforming_strings")
+			if q.BackslashEscapes.Valid {
+				t.Fatal("expected no quoting state, because the statement needs none (D313)")
 			}
-			t.Logf("standard_conforming_strings gives BackslashEscapes=%v", q.BackslashEscapes.V)
 
 			const user = "dbmeta_pw"
 			exec(t, db, `DROP ROLE IF EXISTS `+user)
@@ -362,8 +361,8 @@ func TestChangePasswordCrateDB(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the quoting state: %v", err)
 	}
-	if !q.BackslashEscapes.Valid {
-		t.Fatal("expected the server to report standard_conforming_strings")
+	if q.BackslashEscapes.Valid {
+		t.Fatal("expected no quoting state, because the statement needs none (D313)")
 	}
 	const user = "dbmeta_pw"
 	exec(t, db, `DROP USER IF EXISTS `+user)
