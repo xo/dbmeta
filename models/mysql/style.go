@@ -14,9 +14,11 @@ import (
 
 func init() {
 	dump.RegisterStyle(dbmeta.MySQL, dump.Style{
-		Quote:         quoteIdentifier,
-		Literal:       literal,
-		DefaultSchema: "*",
+		Quote:   quoteIdentifier,
+		Literal: literal,
+		// A value with a backslash is written by the sql_mode of the session.
+		QuoteLiteralFor: quoteLiteral,
+		DefaultSchema:   "*",
 		// A dump of several databases makes each one.
 		CreateSchema: func(quoted string) string { return "CREATE DATABASE " + quoted },
 		// A view, a routine and a trigger keep names that mean the database they
@@ -58,6 +60,20 @@ func quoteIdentifier(name string) string {
 func literal(s string) string {
 	s = strings.ReplaceAll(s, `\`, `\\`)
 	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
+}
+
+// quoteLiteral writes a string literal for the session in q. A value with no backslash
+// is the same in every mode. A value with one is doubled when a backslash escapes, and
+// written as it is when sql_mode holds NO_BACKSLASH_ESCAPES. If q does not say which,
+// the answer is unknown. See D311.
+func quoteLiteral(s string, q dbmeta.Quoting) (string, error) {
+	if !strings.Contains(s, `\`) {
+		return "'" + strings.ReplaceAll(s, "'", "''") + "'", nil
+	}
+	if !q.BackslashEscapes.Valid {
+		return "", dbmeta.ErrQuotingUnknown
+	}
+	return dbmeta.QuoteLiteral(s, q), nil
 }
 
 // column writes a column in the order that MySQL reads: the type, the collation,

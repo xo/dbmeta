@@ -7469,3 +7469,17 @@ measured against a live server and against each driver that dburl names.
 SQLite and DuckDB have no user, so they have no superuser statement. Redshift has
 one in `pg_user.usesuper`, and it was not measured, because no server runs here.
 
+## Quoting a string and a name
+
+D311 added `dump.QuoteLiteral` and `dump.QuoteIdentifier`. Each was run on a live server with every hostile value of `test/quote_test.go`. The session rows were run in both states.
+
+| Dialect | Literal | Name | Needs the session |
+| --- | --- | --- | --- |
+| PostgreSQL, CockroachDB | `E'...'` when the value has a backslash | double quotes | no |
+| MySQL, MariaDB | backslash doubled, or not under `NO_BACKSLASH_ESCAPES` | backticks | only for a value with a backslash |
+| SQL Server | `N'...'` | brackets | no |
+| Oracle | doubled quote, and `TO_CLOB` pieces above 4000 bytes | double quotes, and a double quote in a name is refused | no |
+| ClickHouse | backslash escapes | double quotes, with the backslash doubled | no |
+| CrateDB, SQLite, DuckDB | doubled quote | double quotes | no |
+
+A product with a dump style and no row here answers from that style and was not run.

@@ -1,6 +1,6 @@
 # D127. Quoting rules live in dbmeta
 
-Status: Amends D56.
+Status: Amends D56, amended by D311.
 
 ## The decision
 

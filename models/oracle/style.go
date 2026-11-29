@@ -16,8 +16,15 @@ import (
 
 func init() {
 	dump.RegisterStyle(dbmeta.Oracle, dump.Style{
-		Quote:         quoteIdentifier,
-		Literal:       literal,
+		Quote:   quoteIdentifier,
+		Literal: literal,
+		// A quoted name has no escape for a double quote.
+		QuoteIdentifierFor: func(name string) (string, error) {
+			if strings.Contains(name, `"`) {
+				return "", dbmeta.ErrInvalidString
+			}
+			return quoteIdentifier(name), nil
+		},
 		DefaultSchema: "",
 		QualifyAll:    true,
 		// A schema is a user, so a script makes one with no way to log in. It is

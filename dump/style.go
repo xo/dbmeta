@@ -16,6 +16,12 @@ type Style struct {
 	Quote func(name string) string
 	// Literal writes a string literal. It is required.
 	Literal func(s string) string
+	// QuoteIdentifierFor and QuoteLiteralFor are the forms of Quote and Literal that
+	// can refuse a value, and that read the session. [QuoteIdentifier] and
+	// [QuoteLiteral] use them when they are set. They are nil where Quote and Literal
+	// are right for every value and every session.
+	QuoteIdentifierFor func(name string) (string, error)
+	QuoteLiteralFor    func(s string, q dbmeta.Quoting) (string, error)
 
 	// DefaultSchema is the schema that a connection starts in. Names in it are
 	// not qualified, unless QualifyAll is set. The other schemas are created and

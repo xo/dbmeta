@@ -44,8 +44,10 @@ func init() {
 }
 
 // quoteIdentifier quotes a name with double quotes, which ClickHouse reads as an identifier.
+// A backslash escapes inside the quotes, as it does in a literal, so a name that ends in
+// one is doubled or it escapes the closing quote.
 func quoteIdentifier(name string) string {
-	return dbmeta.QuoteIdentifier(name, `"`, `"`)
+	return dbmeta.QuoteIdentifier(strings.ReplaceAll(name, `\`, `\\`), `"`, `"`)
 }
 
 // literal writes a string literal. ClickHouse reads a backslash as an escape.

@@ -64,6 +64,14 @@ const (
 	// on every product, and a double quote on Oracle, which takes both
 	// between double quotes and has no escape for one.
 	ErrInvalidPassword Error = "invalid password"
+	// ErrInvalidString is the invalid string error. A value holds a character
+	// that the product cannot carry in a literal or in a quoted name: a NUL on
+	// every product, and a double quote in a name on Oracle, which has no
+	// escape for one.
+	ErrInvalidString Error = "invalid string"
+	// ErrInvalidIdentifier is the invalid identifier error. A qualified name has
+	// a quote that is never closed, text after a quoted part, or no text at all.
+	ErrInvalidIdentifier Error = "invalid identifier"
 	// ErrAmbiguousFragment is the ambiguous fragment error. Two alternatives
 	// of one choice name different versions and the server reports both, so
 	// nothing decides between them. It is a fault in the model, not in the

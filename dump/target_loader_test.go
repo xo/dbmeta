@@ -1,6 +1,7 @@
 package dump_test
 
 import (
+	"database/sql"
 	"errors"
 	"strings"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"github.com/xo/dbmeta/dump"
 	_ "github.com/xo/dbmeta/models/hive"
 	_ "github.com/xo/dbmeta/models/impala"
+	_ "github.com/xo/dbmeta/models/mysql"
 	_ "github.com/xo/dbmeta/models/trino"
 )
 
@@ -157,5 +159,25 @@ func TestSupportSaysWhichDialectsLoad(t *testing.T) {
 	}
 	if c := dump.Support(dbmeta.Trino); c.Target {
 		t.Errorf("Trino: got a target, want a loader only")
+	}
+}
+
+func TestQuoteLiteralNeedsTheSessionOnlyForABackslash(t *testing.T) {
+	if got, err := dump.QuoteLiteral(dbmeta.MySQL, `a'b`, dbmeta.Quoting{}); err != nil || got != `'a''b'` {
+		t.Errorf("a value with no backslash: got %q, %v", got, err)
+	}
+	if _, err := dump.QuoteLiteral(dbmeta.MySQL, `a\b`, dbmeta.Quoting{}); !errors.Is(err, dbmeta.ErrQuotingUnknown) {
+		t.Errorf("a backslash with no session: got %v", err)
+	}
+	on := dbmeta.Quoting{BackslashEscapes: sql.Null[bool]{V: true, Valid: true}}
+	off := dbmeta.Quoting{BackslashEscapes: sql.Null[bool]{V: false, Valid: true}}
+	if got, _ := dump.QuoteLiteral(dbmeta.MySQL, `a\b`, on); got != `'a\\b'` {
+		t.Errorf("escapes on: got %q", got)
+	}
+	if got, _ := dump.QuoteLiteral(dbmeta.MySQL, `a\b`, off); got != `'a\b'` {
+		t.Errorf("escapes off: got %q", got)
+	}
+	if _, err := dump.QuoteLiteral(dbmeta.MySQL, "a\x00b", on); !errors.Is(err, dbmeta.ErrInvalidString) {
+		t.Errorf("a NUL: got %v", err)
 	}
 }

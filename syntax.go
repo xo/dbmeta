@@ -1,6 +1,9 @@
 package dbmeta
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 // Syntax is the lexical forms a product's SQL has. A client that splits text
 // into statements reads it to know which characters open a string, a
@@ -118,6 +121,9 @@ func (d Dialect) FoldIdentifier(name string) string {
 		return name
 	}
 	if n := len(name); n >= 2 {
+		if info.Syntax.Brackets && name[0] == '[' && name[n-1] == ']' {
+			return strings.ReplaceAll(name[1:n-1], "]]", "]")
+		}
 		for _, q := range []byte{'"', '`'} {
 			if q == '`' && !info.Syntax.Backticks {
 				continue
@@ -134,6 +140,84 @@ func (d Dialect) FoldIdentifier(name string) string {
 		return strings.ToUpper(name)
 	}
 	return name
+}
+
+// SplitIdentifier splits a qualified name, such as dbo.[my table] or "Sch"."t", into
+// its parts as the database reads it, and folds each part as [Dialect.FoldIdentifier]
+// does.
+//
+// A dot outside a quote separates two parts. A part is quoted with double quotes,
+// with backticks where the product quotes with them, and with brackets where the
+// product writes them, which SQL Server and SQLite do. A doubled closing quote inside
+// a quoted part is one quote. Space outside a quote is dropped. A part that is empty
+// stays empty, because SQL Server reads db..t as the default schema of db, and the
+// caller decides what an empty part means. A quote that is never closed, a character
+// after a closing quote that is not a dot, and a name with no text are
+// [ErrInvalidIdentifier]. A dialect that no model is registered for returns
+// [ErrModelNotBuilt]. See D312.
+func (d Dialect) SplitIdentifier(name string) ([]string, error) {
+	info, ok := d.Info()
+	if !ok {
+		return nil, ErrModelNotBuilt
+	}
+	if strings.TrimSpace(name) == "" {
+		return nil, fmt.Errorf("splitting an empty name: %w", ErrInvalidIdentifier)
+	}
+	var parts []string
+	var cur strings.Builder
+	var plain strings.Builder
+	closed := false
+	flush := func() {
+		cur.WriteString(d.FoldIdentifier(strings.TrimSpace(plain.String())))
+		parts = append(parts, cur.String())
+		cur.Reset()
+		plain.Reset()
+		closed = false
+	}
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		var end byte
+		switch {
+		case c == '"':
+			end = '"'
+		case c == '`' && info.Syntax.Backticks:
+			end = '`'
+		case c == '[' && info.Syntax.Brackets:
+			end = ']'
+		}
+		switch {
+		case end != 0:
+			if strings.TrimSpace(plain.String()) != "" || closed {
+				return nil, fmt.Errorf("splitting %q: a quote inside a part: %w", name, ErrInvalidIdentifier)
+			}
+			plain.Reset()
+			j := i + 1
+			for ; j < len(name); j++ {
+				if name[j] != end {
+					cur.WriteByte(name[j])
+					continue
+				}
+				if j+1 < len(name) && name[j+1] == end {
+					cur.WriteByte(end)
+					j++
+					continue
+				}
+				break
+			}
+			if j >= len(name) {
+				return nil, fmt.Errorf("splitting %q: a quote is not closed: %w", name, ErrInvalidIdentifier)
+			}
+			i, closed = j, true
+		case c == '.':
+			flush()
+		case closed && c != ' ' && c != '\t':
+			return nil, fmt.Errorf("splitting %q: text after a quoted part: %w", name, ErrInvalidIdentifier)
+		default:
+			plain.WriteByte(c)
+		}
+	}
+	flush()
+	return parts, nil
 }
 
 // Pattern splits a psql pattern, such as public.film*, into a schema pattern
