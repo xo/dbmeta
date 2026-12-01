@@ -53,6 +53,10 @@ func measureQuoting(t *testing.T, tg alignTarget, driver, dsn string) {
 		t.Fatalf("connecting: %v", err)
 	}
 	defer conn.Close()
+	// Oracle before 23ai has no SELECT without a table.
+	if tg.dialect == dbmeta.Oracle && tg.from == "" {
+		tg.from = " FROM dual"
+	}
 	for _, q := range tg.before {
 		if _, err := conn.ExecContext(ctx, q); err != nil {
 			t.Fatalf("preparing the session: %v", err)
