@@ -272,8 +272,6 @@ const tableType = `CASE t.table_type WHEN 'BASE TABLE' THEN 'table'` +
 	` WHEN 'SYSTEM VIEW' THEN 'view'` +
 	` ELSE LOWER(t.table_type) END`
 
-func fields(names ...string) []dbmeta.Field { return dbmeta.Fields(names...) }
-
 func schemaNameSystem(kind string) []dbmeta.Param {
 	return []dbmeta.Param{
 		{Name: "schema", Desc: "schema name pattern, empty for every schema", Default: ""},

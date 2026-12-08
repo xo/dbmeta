@@ -55,7 +55,7 @@ func registerRelations() {
 			schemaLike("name", "s.schema_name"),
 			{{Query: `ORDER BY 1`}},
 		},
-		Fields: fields("name", "owner", "encoding", "collate", "ctype",
+		Fields: dbmeta.Fields("name", "owner", "encoding", "collate", "ctype",
 			"access", "tablespace", "size", "comment"),
 		Params: nameSystem("database"),
 		Scan: func(rows *sql.Rows) (dbmeta.Database, error) {
@@ -239,7 +239,7 @@ func registerRelations() {
 			{{Query: `GROUP BY 1, 2, 3, 4`}},
 			{{Query: `ORDER BY 2, 3, 4`}},
 		},
-		Fields: append(fields("catalog", "schema", "table", "name", "type", "unique", "primary", "comment", "using"),
+		Fields: append(dbmeta.Fields("catalog", "schema", "table", "name", "type", "unique", "primary", "comment", "using"),
 			dbmeta.Field{Name: "invisible", Desc: "true for an INVISIBLE index of MySQL or an IGNORED index of MariaDB, absent below MySQL 8.0.13"}),
 		Params: schemaParentName("index"),
 		Scan: func(rows *sql.Rows) (dbmeta.Index, error) {
@@ -493,7 +493,7 @@ func registerRelations() {
 			{{Query: `GROUP BY 1, 2`}},
 			{{Query: `ORDER BY 1, 2`}},
 		},
-		Fields: fields("schema", "name", "owner", "type", "parent", "strategy", "expression", "comment",
+		Fields: dbmeta.Fields("schema", "name", "owner", "type", "parent", "strategy", "expression", "comment",
 			"direct_size", "total_size"),
 		Params: schemaNameSystem("partitioned table"),
 		Scan: func(rows *sql.Rows) (dbmeta.PartitionedTable, error) {
@@ -544,7 +544,7 @@ func registerRelations() {
 			{{Query: `) x`}},
 			{{Query: `ORDER BY x.schema, x.tbl, x.o1, x.o2`}},
 		},
-		Fields: fields("schema", "table", "partition_schema", "partition", "type", "bound", "partitioned"),
+		Fields: dbmeta.Fields("schema", "table", "partition_schema", "partition", "type", "bound", "partitioned"),
 		Params: schemaParentName("partition"),
 		Scan: func(rows *sql.Rows) (dbmeta.Partition, error) {
 			var v dbmeta.Partition
@@ -569,7 +569,7 @@ func registerRelations() {
 			{{Query: `AND (@name = '' OR t.table_name LIKE @name)`}},
 			{{Query: `ORDER BY 1, 2`}},
 		},
-		Fields: fields("schema", "name", "type", "comment"),
+		Fields: dbmeta.Fields("schema", "name", "type", "comment"),
 		Params: schemaNameSystem("object"),
 		Scan: func(rows *sql.Rows) (dbmeta.Comment, error) {
 			var v dbmeta.Comment

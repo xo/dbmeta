@@ -16,8 +16,6 @@ const inPublic = `(@schema = '' OR ` + public + ` LIKE @schema)`
 
 func always(query string) dbmeta.Choice { return dbmeta.Choice{{Query: query}} }
 
-func fields(names ...string) []dbmeta.Field { return dbmeta.Fields(names...) }
-
 // relationParams is the filter for a relation. QuestDB lists no relation of
 // its own in tables(), views() or materialized_views(), so with_system is
 // declared, so that a caller can pass it to every model, and changes nothing.
@@ -344,7 +342,7 @@ func registerServer() {
 			always(`SELECT current_user AS "name"`),
 			always(`, session_user AS "session"`),
 		},
-		Fields: fields("name", "session"),
+		Fields: dbmeta.Fields("name", "session"),
 		Scan: func(rows *sql.Rows) (dbmeta.User, error) {
 			var v dbmeta.User
 			err := rows.Scan(&v.Name, &v.Session)

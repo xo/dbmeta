@@ -23,8 +23,6 @@ func like(col, param string) string {
 
 func always(query string) dbmeta.Choice { return dbmeta.Choice{{Query: query}} }
 
-func fields(names ...string) []dbmeta.Field { return dbmeta.Fields(names...) }
-
 func schemaNameSystem(kind string) []dbmeta.Param {
 	return []dbmeta.Param{
 		{Name: "schema", Desc: "database name pattern, empty for every database", Default: ""},
@@ -435,7 +433,7 @@ func registerRelations() {
 			always(`AND ` + like("t.name", "@name")),
 			always(`ORDER BY 1, 2`),
 		},
-		Fields: fields("schema", "name", "type", "comment"),
+		Fields: dbmeta.Fields("schema", "name", "type", "comment"),
 		Params: schemaNameSystem("object"),
 		Scan: func(rows *sql.Rows) (dbmeta.Comment, error) {
 			var v dbmeta.Comment

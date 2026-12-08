@@ -178,10 +178,8 @@ func withEnv(name, value string) []string {
 	return []string{name + "=" + value}
 }
 
-func itoa(n int) string { return strconv.Itoa(n) }
-
 // hostPort is host:port, which is how most clients take an address.
-func hostPort(host string, n int) string { return host + ":" + itoa(n) }
+func hostPort(host string, n int) string { return host + ":" + strconv.Itoa(n) }
 
 // PsqlClient is psql, for PostgreSQL and every product that speaks its
 // protocol. The password is PGPASSWORD.
@@ -195,7 +193,7 @@ func PsqlTLSClient() Client { return psqlClient("require") }
 // none, and no default when it is empty.
 func psqlClient(sslmode string) Client {
 	return Client{Command: "psql", build: func(c Connection) ([]string, []string) {
-		args := []string{"--host", c.Host, "--port", itoa(c.Port)}
+		args := []string{"--host", c.Host, "--port", strconv.Itoa(c.Port)}
 		args = append(args, opt("--username", c.User)...)
 		args = append(args, opt("--dbname", c.Database)...)
 		env := withEnv("PGPASSWORD", c.Password)
@@ -217,7 +215,7 @@ func MysqlTLSClient() Client { return mysqlClient("mysql", true) }
 
 func mysqlClient(command string, tls bool) Client {
 	return Client{Command: command, build: func(c Connection) ([]string, []string) {
-		args := []string{"--protocol", "tcp", "--host", c.Host, "--port", itoa(c.Port)}
+		args := []string{"--protocol", "tcp", "--host", c.Host, "--port", strconv.Itoa(c.Port)}
 		args = append(args, opt("--user", c.User)...)
 		args = append(args, opt("--database", c.Database)...)
 		if tls {
@@ -231,7 +229,7 @@ func mysqlClient(command string, tls bool) Client {
 // trusts the certificate of the server, which is a self signed one.
 func sqlcmdClient() Client {
 	return Client{Command: "sqlcmd", build: func(c Connection) ([]string, []string) {
-		args := []string{"-S", c.Host + "," + itoa(c.Port), "-C"}
+		args := []string{"-S", c.Host + "," + strconv.Itoa(c.Port), "-C"}
 		args = append(args, opt("-U", c.User)...)
 		db := c.Database
 		if db == "" {
@@ -259,7 +257,7 @@ func sqlplusClient() Client {
 // published port, and reads the password from CLICKHOUSE_PASSWORD.
 func clickhouseClient() Client {
 	return Client{Command: "clickhouse-client", build: func(c Connection) ([]string, []string) {
-		args := []string{"--host", c.Host, "--port", itoa(c.First)}
+		args := []string{"--host", c.Host, "--port", strconv.Itoa(c.First)}
 		args = append(args, opt("--user", c.User)...)
 		args = append(args, opt("--database", c.Database)...)
 		return args, withEnv("CLICKHOUSE_PASSWORD", c.Password)
@@ -270,7 +268,7 @@ func clickhouseClient() Client {
 // dbrun does not write yet, so the password is in the arguments. See D236.
 func cqlshClient() Client {
 	return Client{Command: "cqlsh", build: func(c Connection) ([]string, []string) {
-		args := []string{c.Host, itoa(c.Port)}
+		args := []string{c.Host, strconv.Itoa(c.Port)}
 		args = append(args, opt("--username", c.User)...)
 		return append(args, opt("--password", c.Password)...), nil
 	}}
@@ -309,7 +307,7 @@ func firebirdClient() Client {
 	return Client{Command: "isql-fb", build: func(c Connection) ([]string, []string) {
 		env := withEnv("ISC_USER", c.User)
 		env = append(env, withEnv("ISC_PASSWORD", c.Password)...)
-		return []string{c.Host + "/" + itoa(c.Port) + ":/" + c.Database}, env
+		return []string{c.Host + "/" + strconv.Itoa(c.Port) + ":/" + c.Database}, env
 	}}
 }
 
@@ -337,7 +335,7 @@ func beelineClient() Client {
 // vsqlClient is vsql, which reads the password from VSQL_PASSWORD.
 func vsqlClient() Client {
 	return Client{Command: "vsql", build: func(c Connection) ([]string, []string) {
-		args := []string{"-h", c.Host, "-p", itoa(c.Port)}
+		args := []string{"-h", c.Host, "-p", strconv.Itoa(c.Port)}
 		args = append(args, opt("-U", c.User)...)
 		args = append(args, opt("-d", c.Database)...)
 		return args, withEnv("VSQL_PASSWORD", c.Password)
@@ -371,7 +369,7 @@ func arangoshClient() Client {
 // and INFLUX_PASSWORD.
 func influxClient() Client {
 	return Client{Command: "influx", build: func(c Connection) ([]string, []string) {
-		args := []string{"-host", c.Host, "-port", itoa(c.Port)}
+		args := []string{"-host", c.Host, "-port", strconv.Itoa(c.Port)}
 		args = append(args, opt("-database", c.Database)...)
 		env := withEnv("INFLUX_USERNAME", c.User)
 		return args, append(env, withEnv("INFLUX_PASSWORD", c.Password)...)
@@ -382,7 +380,7 @@ func influxClient() Client {
 // in an argument.
 func rqliteClient() Client {
 	return Client{Command: "rqlite", build: func(c Connection) ([]string, []string) {
-		args := []string{"-H", c.Host, "-p", itoa(c.Port)}
+		args := []string{"-H", c.Host, "-p", strconv.Itoa(c.Port)}
 		if c.User != "" {
 			user := c.User
 			if c.Password != "" {

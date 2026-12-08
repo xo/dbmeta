@@ -64,7 +64,7 @@ func registerRelations() {
 			always(`AND (@name = '' OR s.schema_name LIKE @name)`),
 			always(`ORDER BY 2`),
 		},
-		Fields: fields("catalog", "name", "owner", "comment"),
+		Fields: dbmeta.Fields("catalog", "name", "owner", "comment"),
 		Params: []dbmeta.Param{
 			{Name: "name", Desc: "schema name pattern, empty for every schema", Default: ""},
 			{Name: "with_system", Desc: "include the schemas CrateDB keeps for itself", Default: false},
@@ -83,7 +83,7 @@ func registerRelations() {
 			always(`, '' AS "owner"`),
 			always(`, NULL AS "comment"`),
 		},
-		Fields: fields("catalog", "name", "owner", "comment"),
+		Fields: dbmeta.Fields("catalog", "name", "owner", "comment"),
 		Scan: func(rows *sql.Rows) (dbmeta.Schema, error) {
 			var v dbmeta.Schema
 			err := rows.Scan(&v.Catalog, &v.Name, &v.Owner, &v.Comment)
@@ -163,7 +163,7 @@ func registerRelations() {
 			always(`AND (@name = '' OR c.column_name LIKE @name)`),
 			always(`ORDER BY 2, 3, 5`),
 		},
-		Fields: fields("catalog", "schema", "table", "name", "ordinal", "data_type", "nullable", "default",
+		Fields: dbmeta.Fields("catalog", "schema", "table", "name", "ordinal", "data_type", "nullable", "default",
 			"primary_key", "identity", "generated", "comment", "collation"),
 		Params: []dbmeta.Param{
 			{Name: "schema", Desc: "schema name pattern, empty for every schema", Default: ""},
@@ -195,7 +195,7 @@ func registerRelations() {
 			always(`AND (@name = '' OR v.table_name LIKE @name)`),
 			always(`ORDER BY 2, 3`),
 		},
-		Fields: fields("catalog", "schema", "name", "definition", "check_option", "updatable", "insertable", "comment"),
+		Fields: dbmeta.Fields("catalog", "schema", "name", "definition", "check_option", "updatable", "insertable", "comment"),
 		Params: schemaNameSystem("view"),
 		Scan: func(rows *sql.Rows) (dbmeta.View, error) {
 			var v dbmeta.View
@@ -225,7 +225,7 @@ func registerRelations() {
 			always(`AND (@name = '' OR t.table_name LIKE @name)`),
 			always(`ORDER BY 1, 2`),
 		},
-		Fields: fields("schema", "name", "owner", "type", "parent", "strategy", "expression", "comment"),
+		Fields: dbmeta.Fields("schema", "name", "owner", "type", "parent", "strategy", "expression", "comment"),
 		Params: schemaNameSystem("partitioned table"),
 		Scan: func(rows *sql.Rows) (dbmeta.PartitionedTable, error) {
 			var v dbmeta.PartitionedTable
@@ -319,7 +319,7 @@ func registerRelations() {
 			always(`AND (@name = '' OR c.relname LIKE @name)`),
 			always(`ORDER BY 2, 3, 4`),
 		},
-		Fields: fields("catalog", "schema", "table", "name", "type", "unique", "primary", "comment",
+		Fields: dbmeta.Fields("catalog", "schema", "table", "name", "type", "unique", "primary", "comment",
 			"valid", "clustered", "replica_identity", "constraint_type"),
 		Params: schemaParentName("index"),
 		Scan: func(rows *sql.Rows) (dbmeta.Index, error) {
@@ -354,7 +354,7 @@ func registerRelations() {
 			always(`AND (@name = '' OR k.constraint_name LIKE @name)`),
 			always(`ORDER BY 1, 2, 3, 5`),
 		},
-		Fields: fields("schema", "table", "index", "name", "ordinal", "expression", "descending"),
+		Fields: dbmeta.Fields("schema", "table", "index", "name", "ordinal", "expression", "descending"),
 		Params: schemaParentName("index"),
 		Scan: func(rows *sql.Rows) (dbmeta.IndexColumn, error) {
 			var v dbmeta.IndexColumn
@@ -426,7 +426,7 @@ func registerRelations() {
 			always(`AND (@name = '' OR k.constraint_name LIKE @name)`),
 			always(`ORDER BY 2, 3, 4, 6`),
 		},
-		Fields: fields("catalog", "schema", "table", "constraint", "name", "ordinal",
+		Fields: dbmeta.Fields("catalog", "schema", "table", "constraint", "name", "ordinal",
 			"foreign_catalog", "foreign_schema", "foreign_table", "foreign_name"),
 		Params: schemaParentName("constraint"),
 		Scan: func(rows *sql.Rows) (dbmeta.ConstraintColumn, error) {
@@ -458,7 +458,7 @@ func registerRelations() {
 			always(`AND (@name = '' OR s.attname LIKE @name)`),
 			always(`ORDER BY 2, 3, 4`),
 		},
-		Fields: fields("catalog", "schema", "table", "name", "avg_width", "null_frac", "distinct",
+		Fields: dbmeta.Fields("catalog", "schema", "table", "name", "avg_width", "null_frac", "distinct",
 			"min", "max", "mean", "top_n", "top_n_freqs"),
 		Params: schemaParentName("column"),
 		Scan: func(rows *sql.Rows) (dbmeta.ColumnStat, error) {
@@ -498,7 +498,7 @@ func registerRoutines() {
 			always(`AND (@name = '' OR t.typname LIKE @name OR pg_catalog.format_type(t.oid, NULL) LIKE @name)`),
 			always(`ORDER BY 2, 3`),
 		},
-		Fields: fields("catalog", "schema", "name", "internal", "kind", "elements", "owner", "access", "comment", "size"),
+		Fields: dbmeta.Fields("catalog", "schema", "name", "internal", "kind", "elements", "owner", "access", "comment", "size"),
 		Params: schemaNameSystem("type"),
 		Scan: func(rows *sql.Rows) (dbmeta.Type, error) {
 			var v dbmeta.Type
@@ -536,7 +536,7 @@ func registerRoutines() {
 			always(`AND (@name = '' OR r.routine_name LIKE @name)`),
 			always(`ORDER BY 2, 3, 4`),
 		},
-		Fields: append(fields("catalog", "schema", "name", "id", "kind", "result_type", "arg_types", "volatility",
+		Fields: append(dbmeta.Fields("catalog", "schema", "name", "id", "kind", "result_type", "arg_types", "volatility",
 			"parallel", "owner", "security", "access", "language", "source", "comment"), dbmeta.Field{
 			Name: "definition",
 			Desc: "always absent: information_schema keeps the body, which is source, and no CREATE statement",
@@ -580,7 +580,7 @@ func registerRoles() {
 			always(`WHERE (@name = '' OR r.rolname LIKE @name)`),
 			always(`ORDER BY 1`),
 		},
-		Fields: fields("name", "superuser", "create_role", "create_db", "can_login", "replication",
+		Fields: dbmeta.Fields("name", "superuser", "create_role", "create_db", "can_login", "replication",
 			"bypass_rls", "inherit", "conn_limit", "valid_until", "member_of", "comment"),
 		Params: []dbmeta.Param{
 			{Name: "name", Desc: "role name pattern, empty for every role", Default: ""},
@@ -646,7 +646,7 @@ func registerServer() {
 			always(`WHERE (@name = '' OR d.datname LIKE @name)`),
 			always(`ORDER BY 1`),
 		},
-		Fields: fields("name", "owner", "encoding", "collate", "ctype", "access", "tablespace", "size", "comment"),
+		Fields: dbmeta.Fields("name", "owner", "encoding", "collate", "ctype", "access", "tablespace", "size", "comment"),
 		Params: []dbmeta.Param{{Name: "name", Desc: "database name pattern, empty for every database", Default: ""}},
 		Scan: func(rows *sql.Rows) (dbmeta.Database, error) {
 			var v dbmeta.Database
@@ -675,7 +675,7 @@ func registerServer() {
 			{{Key: Release, Min: v64, Query: `AND (@name = '' OR c.collation_name LIKE @name)`}},
 			{{Key: Release, Min: v64, Query: `ORDER BY 1, 2`}},
 		},
-		Fields: append(fields("schema", "name", "provider", "collate", "ctype", "locale", "deterministic", "comment"),
+		Fields: append(dbmeta.Fields("schema", "name", "provider", "collate", "ctype", "locale", "deterministic", "comment"),
 			dbmeta.Field{Name: "rules", Desc: "always absent: CrateDB has no tailoring rules"}),
 		Params: schemaNameSystem("collation"),
 		Scan: func(rows *sql.Rows) (dbmeta.Collation, error) {
@@ -700,7 +700,7 @@ func registerServer() {
 			always(`WHERE (@name = '' OR s.foreign_server_name LIKE @name)`),
 			always(`ORDER BY 1`),
 		},
-		Fields: fields("name", "owner", "wrapper", "type", "version", "access", "options", "comment"),
+		Fields: dbmeta.Fields("name", "owner", "wrapper", "type", "version", "access", "options", "comment"),
 		Params: []dbmeta.Param{{Name: "name", Desc: "foreign server name pattern, empty for every one", Default: ""}},
 		Scan: func(rows *sql.Rows) (dbmeta.ForeignServer, error) {
 			var v dbmeta.ForeignServer
@@ -722,7 +722,7 @@ func registerServer() {
 			always(`AND (@name = '' OR f.foreign_table_name LIKE @name)`),
 			always(`ORDER BY 1, 2`),
 		},
-		Fields: fields("schema", "name", "server", "options", "comment"),
+		Fields: dbmeta.Fields("schema", "name", "server", "options", "comment"),
 		Params: []dbmeta.Param{
 			{Name: "schema", Desc: "schema name pattern, empty for every schema", Default: ""},
 			{Name: "name", Desc: "foreign table name pattern, empty for every one", Default: ""},
@@ -745,7 +745,7 @@ func registerServer() {
 			always(`AND (@server = '' OR m.foreign_server_name LIKE @server)`),
 			always(`ORDER BY 1, 2`),
 		},
-		Fields: fields("server", "name", "options"),
+		Fields: dbmeta.Fields("server", "name", "options"),
 		Params: []dbmeta.Param{
 			{Name: "name", Desc: "user name pattern, empty for every one", Default: ""},
 			{Name: "server", Desc: "foreign server name pattern, empty for every one", Default: ""},
@@ -775,7 +775,7 @@ func registerServer() {
 			always(`WHERE (@name = '' OR p.pubname LIKE @name)`),
 			always(`ORDER BY 1`),
 		},
-		Fields: fields("name", "owner", "all_tables", "insert", "update", "delete", "truncate", "via_root", "comment"),
+		Fields: dbmeta.Fields("name", "owner", "all_tables", "insert", "update", "delete", "truncate", "via_root", "comment"),
 		Params: []dbmeta.Param{{Name: "name", Desc: "publication name pattern, empty for every one", Default: ""}},
 		Scan: func(rows *sql.Rows) (dbmeta.Publication, error) {
 			var v dbmeta.Publication
@@ -797,7 +797,7 @@ func registerServer() {
 			always(`WHERE (@name = '' OR t.pubname LIKE @name)`),
 			always(`ORDER BY 1, 2, 3`),
 		},
-		Fields: fields("publication", "schema", "name", "columns", "where"),
+		Fields: dbmeta.Fields("publication", "schema", "name", "columns", "where"),
 		Params: []dbmeta.Param{{Name: "name", Desc: "publication name pattern, empty for every one", Default: ""}},
 		Scan: func(rows *sql.Rows) (dbmeta.PublicationTable, error) {
 			var v dbmeta.PublicationTable
@@ -820,7 +820,7 @@ func registerServer() {
 			always(`WHERE (@name = '' OR s.subname LIKE @name)`),
 			always(`ORDER BY 1`),
 		},
-		Fields: fields("name", "owner", "enabled", "publications", "synchronous", "slot", "comment"),
+		Fields: dbmeta.Fields("name", "owner", "enabled", "publications", "synchronous", "slot", "comment"),
 		Params: []dbmeta.Param{{Name: "name", Desc: "subscription name pattern, empty for every one", Default: ""}},
 		Scan: func(rows *sql.Rows) (dbmeta.Subscription, error) {
 			var v dbmeta.Subscription
@@ -829,8 +829,6 @@ func registerServer() {
 		},
 	})
 }
-
-func fields(names ...string) []dbmeta.Field { return dbmeta.Fields(names...) }
 
 func schemaNameSystem(kind string) []dbmeta.Param {
 	return []dbmeta.Param{
