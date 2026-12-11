@@ -84,6 +84,7 @@ var canonicalFields = map[string]string{
 	// PostgreSQL, MySQL and SQLite report a generated one. They are asserted
 	// by the tests of the databases that have them.
 	"Column.Identity":      "dropped: only PostgreSQL has an identity column",
+	"Column.OwnedSequence": "dropped: only PostgreSQL has a serial column that owns a sequence (D314)",
 	"Column.Generated":     "dropped: not every product reports a generated column",
 	"Column.Invisible":     "dropped: only Oracle reports an invisible column",
 	"Column.OnUpdate":      "dropped: only MySQL and MariaDB have an ON UPDATE expression for a column",
