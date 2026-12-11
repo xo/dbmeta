@@ -136,6 +136,13 @@ type Column struct {
 	// PostgreSQL gained it in release 11, so an older server reports it absent
 	// under the padding rule, and [Field.Present] says which is which.
 	Identity sql.Null[string]
+	// OwnedSequence is the qualified name of the sequence that the column owns
+	// with a dependency of the type a, which is how PostgreSQL records a serial
+	// column. The schema and the name are quoted where they need it and are
+	// joined with a dot. It is absent for a column that owns none, and for an
+	// identity column, which [Column.Identity] answers. A product with no such
+	// ownership always reports it absent. See D314.
+	OwnedSequence sql.Null[string]
 	// Generated is the generated kind, empty when the column is not
 	// generated. PostgreSQL gained it in release 12.
 	Generated sql.Null[string]

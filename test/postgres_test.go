@@ -647,6 +647,43 @@ func TestPrimaryKeyOnColumn(t *testing.T) {
 	})
 }
 
+// TestSerialColumnOwnsItsSequence covers the field added under D314. A serial
+// column has no identity kind, and the only trace of it is the sequence that it
+// owns. An identity column owns its sequence too, but with another dependency,
+// and it is answered by Identity.
+func TestSerialColumnOwnsItsSequence(t *testing.T) {
+	eachPostgres(t, func(t *testing.T, db *sql.DB, m *dbmeta.Meta) {
+		if m.Dialect() != dbmeta.PostgreSQL {
+			t.Skip("CockroachDB numbers a serial column with unique_rowid() and owns no sequence")
+		}
+		ctx := t.Context()
+
+		got := make(map[string]dbmeta.Column)
+		for v, err := range dbmeta.Columns.All(ctx, m, db, args()) {
+			if err != nil {
+				t.Fatalf("reading columns: %v", err)
+			}
+			got[v.Table+"."+v.Name] = v
+		}
+		for key, want := range map[string]string{
+			"author.author_id": fixture.Everything.Schema + ".author_author_id_seq",
+			"book.book_id":     fixture.Everything.Schema + ".book_book_id_seq",
+		} {
+			c, ok := got[key]
+			if !ok {
+				t.Errorf("expected a column %s", key)
+			} else if !c.OwnedSequence.Valid || c.OwnedSequence.V != want {
+				t.Errorf("%s: expected the owned sequence %q, got %+v", key, want, c.OwnedSequence)
+			}
+		}
+		for _, key := range []string{"author.name", "extras.serial_no"} {
+			if c, ok := got[key]; ok && c.OwnedSequence.Valid {
+				t.Errorf("%s: expected no owned sequence, got %+v", key, c.OwnedSequence)
+			}
+		}
+	})
+}
+
 // TestNotNullIsNotAConstraintRow holds the decision in D49. PostgreSQL 18
 // records a NOT NULL constraint in pg_constraint and every earlier release
 // records it only on the column, so a report of it makes the same schema

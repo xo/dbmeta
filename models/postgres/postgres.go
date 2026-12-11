@@ -279,6 +279,17 @@ func registerColumns() {
 				{Query: `, NULL AS "identity"`},
 				{Min: v10, Query: `, a.attidentity AS "identity"`},
 			},
+			// A serial column owns its sequence with a dependency of the type a. The
+			// lookup is by the table and the column number, which pg_depend indexes,
+			// so it costs one probe per column however large the catalog is. See D314.
+			{{Query: `, (SELECT pg_catalog.quote_ident(sn.nspname) || '.' || pg_catalog.quote_ident(sc.relname)` +
+				` FROM pg_catalog.pg_depend sd` +
+				` JOIN pg_catalog.pg_class sc ON sc.oid = sd.objid AND sc.relkind = 'S'` +
+				` JOIN pg_catalog.pg_namespace sn ON sn.oid = sc.relnamespace` +
+				` WHERE sd.refclassid = 'pg_catalog.pg_class'::pg_catalog.regclass` +
+				` AND sd.refobjid = a.attrelid AND sd.refobjsubid = a.attnum` +
+				` AND sd.classid = 'pg_catalog.pg_class'::pg_catalog.regclass` +
+				` AND sd.deptype = 'a' LIMIT 1) AS "owned_sequence"`}},
 			// attgenerated arrived in release 12
 			{
 				{Query: `, NULL AS "generated"`},
@@ -320,6 +331,7 @@ func registerColumns() {
 			{Name: "default", Desc: "default expression, empty when there is none"},
 			{Name: "primary_key", Desc: "whether the column is part of the primary key"},
 			{Name: "identity", Desc: "identity kind, empty when the column is not an identity", Min: v10},
+			{Name: "owned_sequence", Desc: "the sequence that a serial column owns, as schema.name, absent when the column owns none"},
 			{Name: "generated", Desc: "generated kind, empty when the column is not generated", Min: v12},
 			{Name: "comment", Desc: "comment on the column"},
 			{Name: "collation", Desc: "the collation of the column, which is default where the column chose none, and absent for a type that cannot be collated"},
@@ -337,7 +349,7 @@ func registerColumns() {
 			err := rows.Scan(
 				&c.Catalog, &c.Schema, &c.Table, &c.Name, &c.Ordinal,
 				&c.DataType, &c.Nullable, &c.Default, &c.PrimaryKey,
-				&c.Identity, &c.Generated, &c.Comment, &c.Collation,
+				&c.Identity, &c.OwnedSequence, &c.Generated, &c.Comment, &c.Collation,
 				&c.Storage, &c.Compression, &c.StatsTarget,
 			)
 			return c, err
