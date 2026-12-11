@@ -140,8 +140,26 @@ var Everything = Fixture{
 			"	amount INTEGER NOT NULL,\n"+
 			"	PRIMARY KEY (account, entry)\n"+
 			") WITHOUT ROWID"),
+		// Three tables whose first key column is an INTEGER and still not the
+		// rowid, so that Column.Identity stays absent for each one (D315).
+		at("grid table", "CREATE TABLE grid (\n"+
+			"	x INTEGER NOT NULL,\n"+
+			"	y INTEGER NOT NULL,\n"+
+			"	PRIMARY KEY (x, y)\n"+
+			")"),
+		at("stack table", "CREATE TABLE stack (\n"+
+			"	id INTEGER PRIMARY KEY DESC,\n"+
+			"	label TEXT\n"+
+			")"),
+		at("slot table", "CREATE TABLE slot (\n"+
+			"	id INTEGER PRIMARY KEY,\n"+
+			"	label TEXT\n"+
+			") WITHOUT ROWID"),
 	},
 	Teardown: []Step{
+		at("drop slot", "DROP TABLE IF EXISTS slot"),
+		at("drop stack", "DROP TABLE IF EXISTS stack"),
+		at("drop grid", "DROP TABLE IF EXISTS grid"),
 		at("drop ledger", "DROP TABLE IF EXISTS ledger"),
 		at("drop trigger", "DROP TRIGGER IF EXISTS book_touch"),
 		at("drop shipment", "DROP TABLE IF EXISTS shipment"),

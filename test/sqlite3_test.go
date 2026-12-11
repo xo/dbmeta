@@ -215,6 +215,12 @@ func TestSQLiteColumns(t *testing.T) {
 			generated string
 		}{
 			{key: "author.author_id", ordinal: 1, dataType: "INTEGER", nullable: true, identity: "rowid"},
+			// An INTEGER key that is not alone, is declared DESC or is in a WITHOUT
+			// ROWID table is not the rowid (D315).
+			{key: "grid.x", ordinal: 1, dataType: "INTEGER"},
+			{key: "grid.y", ordinal: 2, dataType: "INTEGER"},
+			{key: "stack.id", ordinal: 1, dataType: "INTEGER", nullable: true},
+			{key: "slot.id", ordinal: 1, dataType: "INTEGER"},
 			{key: "author.name", ordinal: 2, dataType: "TEXT"},
 			{key: "author.rating", ordinal: 3, dataType: "INTEGER", nullable: true},
 			{key: "sales.title_length", ordinal: 5, dataType: "INTEGER", nullable: true, generated: "stored"},
@@ -741,7 +747,7 @@ func TestSQLiteDescribeFields(t *testing.T) {
 			t.Errorf("book_published: expected no predicate and no constraint, got %+v", plain)
 		}
 		for name, v := range indexes {
-			clustered := v.Table == "ledger" && v.Primary
+			clustered := (v.Table == "ledger" || v.Table == "slot") && v.Primary
 			if v.Clustered.V != clustered {
 				t.Errorf("%s: expected clustered %t, got %t", name, clustered, v.Clustered.V)
 			}

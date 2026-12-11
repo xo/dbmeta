@@ -170,9 +170,13 @@ func registerRelations() {
 			// Free: pragma_table_xinfo already reports the position of the
 			// column within the primary key, and zero means it is not in one.
 			always(`, c.pk > 0 AS "primary_key"`),
-			// INTEGER PRIMARY KEY is the rowid, and it is the only column
-			// SQLite fills by itself.
+			// A single INTEGER PRIMARY KEY is the rowid, and it is the only column
+			// SQLite fills by itself. Every other primary key makes an index whose
+			// origin is pk: a key of several columns, a key declared DESC, and the
+			// key of a WITHOUT ROWID table. The first column of such a key has a pk
+			// of 1 too, so the absence of that index is what makes the alias. See D315.
 			always(`, CASE WHEN c.pk = 1 AND UPPER(c."type") = 'INTEGER'` +
+				` AND NOT EXISTS (SELECT 1 FROM pragma_index_list(m.name) il WHERE il.origin = 'pk')` +
 				` THEN 'rowid' ELSE NULL END AS "identity"`),
 			// hidden is 2 for a virtual generated column and 3 for a stored
 			// one. 1 is a hidden column of a virtual table, which is not
