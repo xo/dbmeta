@@ -210,6 +210,13 @@ func firebirdNorthwindPrepare(ctx context.Context, t target) error {
 		}
 	}
 	slices.Reverse(drops)
+	return dropEach(ctx, t, drops)
+}
+
+// dropEach runs each drop on the server of t and tries again the ones that a
+// dependency refused, after the others. A drop of an object that is not there
+// is not a fault.
+func dropEach(ctx context.Context, t target, drops []string) error {
 	db, err := sql.Open(dialectDriver(t), t.connectDSN())
 	if err != nil {
 		return fmt.Errorf("opening: %w", err)
@@ -234,8 +241,14 @@ func firebirdNorthwindPrepare(ctx context.Context, t target) error {
 
 // northwindURL is the URL that usql opens for the database of the fixture.
 func northwindURL(t target) (string, error) {
+	return fixtureURL(t, northwindDatabase)
+}
+
+// fixtureURL is the URL that usql opens for the database that a fixture makes.
+// An embedded database is the file that fixtureFile names.
+func fixtureURL(t target, database string) (string, error) {
 	if t.Kind == kindEmbedded {
-		return string(t.Dialect) + ":" + northwindFile(t), nil
+		return string(t.Dialect) + ":" + fixtureFile(t, database), nil
 	}
 	u, err := url.Parse(t.URL)
 	if err != nil {
@@ -243,10 +256,10 @@ func northwindURL(t target) (string, error) {
 	}
 	switch t.Dialect {
 	case dbmeta.PostgreSQL, dbmeta.MySQL:
-		u.Path = "/" + northwindDatabase
+		u.Path = "/" + database
 	case dbmeta.SQLServer:
 		q := u.Query()
-		q.Set("database", northwindDatabase)
+		q.Set("database", database)
 		u.RawQuery = q.Encode()
 	}
 	return u.String(), nil
@@ -256,25 +269,33 @@ func northwindURL(t target) (string, error) {
 // and exits with 1, so a failure shows as the lines that usql wrote to the
 // error output.
 func usqlFile(ctx context.Context, target, script string) error {
-	f, err := os.CreateTemp("", "northwind-*.sql")
+	_, err := usqlScript(ctx, target, script)
+	return err
+}
+
+// usqlScript runs a script with usql and returns what usql wrote to the error
+// output. Some releases of usql exit with 0 after a statement that failed, so a
+// caller that needs every statement to work reads that text as well.
+func usqlScript(ctx context.Context, target, script string) (string, error) {
+	f, err := os.CreateTemp("", "dbrun-fixture-*.sql")
 	if err != nil {
-		return fmt.Errorf("making a script: %w", err)
+		return "", fmt.Errorf("making a script: %w", err)
 	}
 	defer os.Remove(f.Name())
 	if _, err := f.WriteString(script); err != nil {
 		f.Close()
-		return fmt.Errorf("writing the script: %w", err)
+		return "", fmt.Errorf("writing the script: %w", err)
 	}
 	if err := f.Close(); err != nil {
-		return fmt.Errorf("writing the script: %w", err)
+		return "", fmt.Errorf("writing the script: %w", err)
 	}
 	var stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, "usql", "-q", target, "-f", f.Name())
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("usql: %w\n%s", err, firstLines(stderr.String(), 12))
+		return stderr.String(), fmt.Errorf("usql: %w\n%s", err, firstLines(stderr.String(), 12))
 	}
-	return nil
+	return stderr.String(), nil
 }
 
 // usqlOutput runs one query with usql and returns its rows, with a bar between
@@ -293,7 +314,13 @@ func usqlOutput(ctx context.Context, target, query string) (string, error) {
 // beside the file that dbrun keeps for the product and has a name of its own,
 // so that the fixture never replaces what another test wrote.
 func northwindFile(t target) string {
-	return filepath.Join(filepath.Dir(t.DSN), northwindDatabase+filepath.Ext(t.DSN))
+	return fixtureFile(t, northwindDatabase)
+}
+
+// fixtureFile is the file of a fixture for an embedded database, named for the
+// fixture.
+func fixtureFile(t target, database string) string {
+	return filepath.Join(filepath.Dir(t.DSN), database+filepath.Ext(t.DSN))
 }
 
 // oracleNorthwindPrepare drops and makes the two users that hold the fixture,
