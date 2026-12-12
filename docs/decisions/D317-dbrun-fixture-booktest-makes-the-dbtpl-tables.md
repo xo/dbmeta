@@ -63,5 +63,5 @@ sequence. DuckDB reports `say_hello` as a function of kind macro.
 
 The fixture was loaded twice and read by `TestBooktestFixture` on PostgreSQL 19, MariaDB 13.1, SQL Server 2025, SQLite and DuckDB. Both loads gave the same result.
 
-MySQL and Oracle were not loaded. Every container of those two products on the machine belonged to another session and was stopped, and starting one would have destroyed its data. The MySQL file passed on MariaDB, and MySQL can still refuse the literal default of `''` on `description TEXT`, which is a line of the dbtpl source. The Oracle file is written and has not run. Until someone loads both, they are not verified.
+MySQL and Oracle were not loaded. Every container of those two products on the machine belonged to another session and was stopped, and starting one destroys its data. The MySQL file passed on MariaDB, and MySQL can still refuse the literal default of `''` on `description TEXT`, which is a line of the dbtpl source. The Oracle file is written and has not run. Until someone loads both, they are not verified.
 
