@@ -61,7 +61,8 @@ sequence. DuckDB reports `say_hello` as a function of kind macro.
 
 ## What was measured
 
-The fixture was loaded twice and read by `TestBooktestFixture` on PostgreSQL 19, MariaDB 13.1, SQL Server 2025, SQLite and DuckDB. Both loads gave the same result.
+The fixture was loaded twice and read by `TestBooktestFixture` on PostgreSQL 19, MariaDB 13.1, MySQL 9.7, SQL Server 2025, Oracle 21c, SQLite and DuckDB. Both loads gave the same result on each.
 
-MySQL and Oracle were not loaded. Every container of those two products on the machine belonged to another session and was stopped, and starting one destroys its data. The MySQL file passed on MariaDB, and MySQL can still refuse the literal default of `''` on `description TEXT`, which is a line of the dbtpl source. The Oracle file is written and has not run. Until someone loads both, they are not verified.
+MySQL gives the text of a string default with no quotes, so the test reads an empty `DefaultIsLiteral` default as the empty string (D276). The MySQL file loaded as it is, and MySQL accepted the literal default of `''` on `description TEXT`. The dbtpl source declares `books.description` on Oracle as an NCLOB that accepts NULL, and the file keeps it, so the test does not require NOT NULL for that one column.
 
+The test did not run on MySQL 26.10 or Oracle 26ai. The containers of those two belonged to another session and were stopped.

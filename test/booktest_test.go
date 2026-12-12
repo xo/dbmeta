@@ -155,6 +155,9 @@ func TestBooktestFixture(t *testing.T) {
 				switch {
 				case !ok:
 					t.Errorf("dbmeta does not list the column %s", key)
+				case c.Nullable && key == "books.description" && srv.dialect == dbmeta.Oracle:
+					// The source of dbtpl declares an NCLOB with no NOT NULL here, and
+					// the file keeps it.
 				case c.Nullable:
 					t.Errorf("%s is nullable, and the fixture says NOT NULL", key)
 				}
@@ -167,6 +170,11 @@ func TestBooktestFixture(t *testing.T) {
 				c := columns[key]
 				if !c.Default.Valid {
 					t.Errorf("%s has no default", key)
+				} else if c.DefaultIsLiteral.V && want == "''" {
+					// MySQL gives the text of a string default with no quotes (D276).
+					if c.Default.V != "" {
+						t.Errorf("%s has the default %q, and the fixture sets an empty string", key, c.Default.V)
+					}
 				} else if !strings.Contains(c.Default.V, want) {
 					t.Errorf("%s has the default %q, and the fixture sets %q", key, c.Default.V, want)
 				}
