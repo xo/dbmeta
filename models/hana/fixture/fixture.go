@@ -215,6 +215,15 @@ DETERMINISTIC
 AS BEGIN
 	result := :n * 2;
 END`),
+		// A table function. Its columns are in a view of their own, apart from the
+		// parameters (D318).
+		at("table function", `CREATE FUNCTION dbmeta_fixture.book_titles (max_id INTEGER)
+RETURNS TABLE (book_id INTEGER, title NVARCHAR(255), rating DECIMAL(5, 2))
+LANGUAGE SQLSCRIPT
+AS BEGIN
+	RETURN SELECT book_id, title, CAST(0 AS DECIMAL(5, 2)) AS rating
+		FROM dbmeta_fixture.book WHERE book_id <= :max_id;
+END`),
 
 		at("trigger", `CREATE TRIGGER dbmeta_fixture.book_bi
 BEFORE INSERT ON dbmeta_fixture.book

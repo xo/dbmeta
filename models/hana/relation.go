@@ -351,7 +351,10 @@ func registerIndexes() {
 			always(`, i.TABLE_NAME AS "table"`),
 			always(`, i.INDEX_NAME AS "name"`),
 			always(`, LOWER(i.INDEX_TYPE) AS "type"`),
-			always(`, CASE WHEN i.INDEX_TYPE LIKE '%UNIQUE%' THEN TRUE ELSE FALSE END AS "unique"`),
+			// A primary key index has a type such as CPBTREE and carries the key in
+			// CONSTRAINT, so the type alone misses it. See D318.
+			always(`, CASE WHEN i.INDEX_TYPE LIKE '%UNIQUE%' OR i.CONSTRAINT = 'PRIMARY KEY'` +
+				` THEN TRUE ELSE FALSE END AS "unique"`),
 			always(`, CASE WHEN i.CONSTRAINT = 'PRIMARY KEY' THEN TRUE ELSE FALSE END AS "primary"`),
 			always(`, CAST(NULL AS NVARCHAR(1)) AS "comment"`),
 			always(`, o.OWNER_NAME AS "owner"`),
@@ -389,7 +392,7 @@ func registerIndexes() {
 			{Name: "catalog", Desc: "always empty: a connection reaches one tenant database"},
 			{Name: "schema"}, {Name: "table"}, {Name: "name"},
 			{Name: "type", Desc: "the HANA index kind, lower cased, such as btree, cpbtree or inverted value"},
-			{Name: "unique", Desc: "from the index kind, which spells uniqueness into the name rather than carrying a flag"},
+			{Name: "unique", Desc: "from the index kind, which spells uniqueness into the name rather than carrying a flag, and true for the index of a primary key, whose kind does not"},
 			{Name: "primary", Desc: "true when a PRIMARY KEY constraint owns this index"},
 			{Name: "comment", Desc: "always absent: COMMENT ON has no index form"},
 			{Name: "owner", Desc: "OWNER_NAME of SYS.OWNERSHIP for the index"},

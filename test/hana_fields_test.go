@@ -83,6 +83,9 @@ func TestHANADescribeFields(t *testing.T) {
 			if v.ConstraintType.V != "p" {
 				t.Errorf("%s: expected p, got %+v", v.Name, v)
 			}
+			if !v.Unique {
+				t.Errorf("%s: expected the index of a primary key to be unique (D318), got %+v", v.Name, v)
+			}
 		}
 	}
 	if primary == 0 {
@@ -139,3 +142,36 @@ func TestHANADescribeFields(t *testing.T) {
 
 // sqlBool is a nullable boolean that prints in a test message.
 type sqlBool struct{ valid, value bool }
+
+// TestHANATableFunctionColumns covers D318. A table function has a return
+// parameter of the type TABLE_TYPE, and the columns of that table are in a view
+// of their own. They are rows with the mode table, after the last parameter.
+func TestHANATableFunctionColumns(t *testing.T) {
+	db := openHANA(t)
+	m := setupHANA(t, db)
+	ctx := t.Context()
+
+	type col struct {
+		mode     string
+		dataType string
+		ordinal  int64
+	}
+	got := map[string]col{}
+	args := dbmeta.Args{Schema: hafixture.Everything.Schema, Parent: "BOOK_TITLES"}.Map()
+	for v, err := range dbmeta.RoutineParameters.All(ctx, m, db, args) {
+		if err != nil {
+			t.Fatalf("reading routine parameters: %v", err)
+		}
+		got[v.Name.V] = col{mode: v.Mode, dataType: v.DataType, ordinal: v.Ordinal}
+	}
+	for name, want := range map[string]col{
+		"MAX_ID":  {"in", "INTEGER", 1},
+		"BOOK_ID": {"table", "INTEGER", 2},
+		"TITLE":   {"table", "NVARCHAR(255)", 3},
+		"RATING":  {"table", "DECIMAL(5,2)", 4},
+	} {
+		if got[name] != want {
+			t.Errorf("%s: expected %+v, got %+v", name, want, got[name])
+		}
+	}
+}

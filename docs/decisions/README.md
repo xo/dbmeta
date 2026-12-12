@@ -336,3 +336,4 @@ file.
 | [D315](D315-only-a-lone-integer-key-is-the-rowid.md) | Only a lone INTEGER key is the rowid | Decided |
 | [D316](D316-dbrun-fixture-chinook-makes-a-music-store.md) | dbrun fixture chinook makes a music store | Decided |
 | [D317](D317-dbrun-fixture-booktest-makes-the-dbtpl-tables.md) | dbrun fixture booktest makes the tables of the dbtpl example | Decided |
+| [D318](D318-hana-reads-the-columns-of-a-table-function-and-a-primary-key-is-unique.md) | HANA reads the columns of a table function, and a primary key index is unique | Decided |

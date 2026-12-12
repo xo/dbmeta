@@ -125,6 +125,25 @@ func registerRoutineParameters() {
 			always(`AND ` + like(`p.FUNCTION_NAME`, `@parent`)),
 			always(`AND ` + like(`p.PARAMETER_NAME`, `@name`)),
 			always(`UNION ALL`),
+			// The table that a table function returns. The RETURN parameter above
+			// is only the word TABLE_TYPE, and the columns are in
+			// SYS.FUNCTION_PARAMETER_COLUMNS with a parameter position of 0. They
+			// follow the last parameter, as the table columns of a PostgreSQL
+			// function do. See D318.
+			always(`SELECT '', t.SCHEMA_NAME, t.FUNCTION_NAME`),
+			always(`, CAST(t.FUNCTION_OID AS NVARCHAR(30))`),
+			always(`, t.COLUMN_NAME`),
+			always(`, t.POSITION + COALESCE((SELECT MAX(a.POSITION) FROM SYS.FUNCTION_PARAMETERS a` +
+				` WHERE a.SCHEMA_NAME = t.SCHEMA_NAME AND a.FUNCTION_NAME = t.FUNCTION_NAME), 0)`),
+			always(`, 'table'`),
+			always(`, ` + hanaType("t")),
+			always(`, CAST(NULL AS NVARCHAR(1))`),
+			always(`FROM SYS.FUNCTION_PARAMETER_COLUMNS t`),
+			always(`WHERE t.PARAMETER_POSITION = 0 AND ` + notSystem(`t.SCHEMA_NAME`)),
+			always(`AND ` + like(`t.SCHEMA_NAME`, `@schema`)),
+			always(`AND ` + like(`t.FUNCTION_NAME`, `@parent`)),
+			always(`AND ` + like(`t.COLUMN_NAME`, `@name`)),
+			always(`UNION ALL`),
 			always(`SELECT '', q.SCHEMA_NAME, q.PROCEDURE_NAME`),
 			always(`, CAST(q.PROCEDURE_OID AS NVARCHAR(30))`),
 			always(`, q.PARAMETER_NAME, q.POSITION`),
@@ -145,7 +164,7 @@ func registerRoutineParameters() {
 			{Name: "routine_id", Desc: "the object id. HANA does not overload a name, so the name identifies the routine on its own"},
 			{Name: "name"},
 			{Name: "ordinal", Desc: "from POSITION, which counts from one in each direction"},
-			{Name: "mode", Desc: "in, out, inout or return"},
+			{Name: "mode", Desc: "in, out, inout or return, and table for a column of the table that a table function returns"},
 			{Name: "data_type"},
 			{Name: "default", Desc: "always absent: HANA records that a parameter has a default in HAS_DEFAULT_VALUE and does not keep the value"},
 		},
