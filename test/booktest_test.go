@@ -64,7 +64,7 @@ func booktestServers() map[string]booktestServer {
 			routine:    "say_hello",
 			// An inline table function, which dbtpl reads with SELECT * FROM f(1). See D323.
 			tableFunction: "books_by_author",
-			tableParams:   []string{"@author_id in"},
+			tableParams:   []string{"@author_id in", "book_id table", "title table"},
 		},
 		"mysql": {
 			dialect:    dbmeta.MySQL,
@@ -129,7 +129,8 @@ func TestBooktestFixture(t *testing.T) {
 			ctx := t.Context()
 			versions, err := srv.dialect.Version(ctx, db)
 			if err != nil {
-				t.Fatalf("reading the version: %v", err)
+				// CI builds no booktest fixture, so the database is not there.
+				t.Skipf("no booktest fixture, run dbrun fixture booktest: %v", err)
 			}
 			m, err := dbmeta.New(srv.dialect, versions)
 			if err != nil {

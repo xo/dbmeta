@@ -53,13 +53,68 @@ func TestOracleDefaultsAndTypesAsWritten(t *testing.T) {
 	if !found {
 		t.Error("dbmeta does not list the table function BOOKS_BY_AUTHOR")
 	}
-	for p, err := range dbmeta.RoutineParameters.All(ctx, m, db, dbmeta.Args{Schema: "DBMETA_FIXTURE", Parent: "BOOKS_BY_AUTHOR"}.Map()) {
-		if err != nil {
-			t.Fatalf("reading the parameters: %v", err)
+}
+
+// TestOracleTableFunctionColumns checks that the columns of the table that a
+// function returns come as parameters with the mode table, after the last
+// parameter. A record argument and a table of a scalar give none. See D327.
+func TestOracleTableFunctionColumns(t *testing.T) {
+	db := openOracle(t)
+	ctx := t.Context()
+	m := setupOracle(t, db)
+
+	read := func(schema, routine string) []dbmeta.RoutineParameter {
+		t.Helper()
+		var all []dbmeta.RoutineParameter
+		args := dbmeta.Args{Schema: schema, Parent: routine}.Map()
+		for p, err := range dbmeta.RoutineParameters.All(ctx, m, db, args) {
+			if err != nil {
+				t.Fatalf("reading the parameters of %s: %v", routine, err)
+			}
+			all = append(all, p)
 		}
-		if p.Name.V != "P_AUTHOR_ID" {
-			t.Errorf("the parameter is %q, want P_AUTHOR_ID", p.Name.V)
+		return all
+	}
+	type want struct {
+		name, mode, dataType string
+		ordinal              int
+	}
+	check := func(schema, routine string, wants []want) {
+		t.Helper()
+		got := read(schema, routine)
+		if len(got) != len(wants) {
+			t.Fatalf("%s.%s has %d parameters, want %d: %+v", schema, routine, len(got), len(wants), got)
 		}
+		for i, w := range wants {
+			p := got[i]
+			if p.Name.V != w.name || p.Mode != w.mode || p.DataType != w.dataType || int(p.Ordinal) != w.ordinal {
+				t.Errorf("%s.%s parameter %d is %q %q %q %d, want %+v", schema, routine, i,
+					p.Name.V, p.Mode, p.DataType, p.Ordinal, w)
+			}
+		}
+	}
+	check("DBMETA_FIXTURE", "BOOKS_BY_AUTHOR", []want{
+		{"P_AUTHOR_ID", "IN", "NUMBER", 1},
+		{"BOOK_ID", "table", "NUMBER", 2},
+		{"TITLE", "table", "VARCHAR2", 3},
+	})
+	// A record argument and a collection argument are not a returned table.
+	check("DBMETA_FIXTURE", "BOOK_COUNT", []want{
+		{"B", "IN", "OBJECT", 1},
+		{"FOUND", "OUT", "TABLE", 2},
+	})
+	// A table of a scalar names no column.
+	check("DBMETA_FIXTURE", "NUMBERS_UP_TO", []want{
+		{"TOP", "IN", "NUMBER", 1},
+	})
+
+	// The function of the booktest fixture, when dbrun loaded it.
+	if got := read("BOOKTEST", "BOOKS_BY_AUTHOR"); len(got) > 0 {
+		check("BOOKTEST", "BOOKS_BY_AUTHOR", []want{
+			{"P_AUTHOR_ID", "IN", "NUMBER", 1},
+			{"BOOK_ID", "table", "INTEGER", 2},
+			{"TITLE", "table", "NVARCHAR2", 3},
+		})
 	}
 }
 

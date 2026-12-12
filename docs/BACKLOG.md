@@ -234,6 +234,10 @@ not read `dbmeta` yet.
 
 ## Models
 
+### Reserved words for the other dialects
+
+D329 gave `Dialect.Reserved` a list for Firebird, PostgreSQL, MySQL and MariaDB, Oracle, SQL Server, SAP HANA and SQLite. Every other dialect answers false, so a client that quotes a column only when it is not a plain word writes a reserved word bare. The products left are CockroachDB, Redshift, TiDB, Vitess, SingleStore, DuckDB, ClickHouse, Trino, Presto, Vertica, Snowflake, BigQuery, Exasol, Databend, CrateDB, QuestDB and the rest of the root `Dialect` list. Measure each one with a `CREATE TABLE` probe against a server, as D329 did.
+
 ### Measure the facts of D309 on the other dialects
 
 D309 gave eight dialects a `TimeKind`, six a `SuperuserQuery` and the PostgreSQL
@@ -261,6 +265,33 @@ fields more than the statement that answers for every principal.
 into it for a compressed column, so the type reads `text /*M!100301 COMPRESSED*/`
 on 12.3. D205 reads `Column.Compression` from that comment and did not change
 `DataType`. A caller that compares types sees the comment.
+
+### HANA: the result type of a table function and table typed parameters
+
+`Functions.result_type` for a HANA table function reads `TABLE_TYPE`, where
+PostgreSQL gives the column list. D319 left it alone. A table typed parameter
+of a function or a procedure is not read either: `RoutineParameters` gives the
+parameter and not its columns, which are in `SYS.FUNCTION_PARAMETER_COLUMNS`
+and `SYS.PROCEDURE_PARAMETER_COLUMNS` with a parameter position above 0 (D318).
+
+### SQLite: definitions and triggers of an attached database
+
+D325 reads the tables, columns and indexes of an attached database, and not its
+definition text, its index predicates or its triggers. Only `<schema>.sqlite_schema`
+holds them, and a statement cannot name a schema it does not contain. The way to
+read them is a second statement for each name that `pragma_database_list`
+gives, which is a walk (D146) and needs `Query.Build` to take a second step.
+`sqlite_dbpage` and `dbstat` do not help: mattn/go-sqlite3 has neither, and
+neither holds text.
+
+### Decide whether CI loads the Chinook and booktest fixtures
+
+CI loads neither fixture, so `TestChinookFixture` and `TestBooktestFixture`
+skip on every server, and only a person who runs `dbrun fixture chinook` or
+`dbrun fixture booktest` ever exercises them. A CI job that loads them on
+PostgreSQL, MySQL, MariaDB, SQL Server and Oracle costs one more load for
+each job. SAP HANA also needs a usql built with the `saphana` tag. See D316,
+D317 and D324.
 
 ### Vitess reads the size of one tablet
 

@@ -72,6 +72,7 @@ func init() {
 		Syntax: dbmeta.Syntax{Brackets: true, DashComments: true, BlockComments: true, Backticks: true, BeginEndBlocks: true},
 		// RETURNING sends the changed rows to the client (D264).
 		Statements: dbmeta.Statements{Returning: dbmeta.ReturningRows},
+		Reserved:   reserved,
 		// SQLite is a library. There is no server, no port and no user.
 		Embedded:       true,
 		Placeholder:    func(int) string { return "?" },

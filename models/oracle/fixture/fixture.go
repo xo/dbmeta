@@ -276,6 +276,19 @@ BEGIN
 	END LOOP;
 	RETURN;
 END;`),
+		// Arguments of an object type and of a collection type, which have
+		// attributes that must not become table columns. See D327.
+		at("record function", `CREATE FUNCTION dbmeta_fixture.book_count (b IN dbmeta_fixture.book_row, found OUT dbmeta_fixture.book_rows)
+RETURN NUMBER IS
+BEGIN
+	RETURN 1;
+END;`),
+		at("number table type", `CREATE TYPE dbmeta_fixture.number_list AS TABLE OF NUMBER`),
+		at("number table function", `CREATE FUNCTION dbmeta_fixture.numbers_up_to (top IN NUMBER)
+RETURN dbmeta_fixture.number_list PIPELINED IS
+BEGIN
+	RETURN;
+END;`),
 		at("trigger", `CREATE TRIGGER dbmeta_fixture.book_touch
 	BEFORE UPDATE ON dbmeta_fixture.book
 	FOR EACH ROW

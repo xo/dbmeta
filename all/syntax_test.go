@@ -106,3 +106,48 @@ func TestSplitIdentifier(t *testing.T) {
 		t.Errorf("an unknown dialect: got %v", err)
 	}
 }
+
+// TestReserved checks that a name is matched in any case, that a quoted name
+// is not a reserved word, that a name that is no reserved word is false, and
+// that a dialect with no list answers false. The lists are measured against a
+// server by the test module (D329).
+func TestReserved(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		dialect dbmeta.Dialect
+		name    string
+		want    bool
+	}{
+		{dbmeta.PostgreSQL, "select", true},
+		{dbmeta.PostgreSQL, "SELECT", true},
+		{dbmeta.PostgreSQL, "Select", true},
+		// year is a keyword of PostgreSQL that a column can be named.
+		{dbmeta.PostgreSQL, "year", false},
+		{dbmeta.PostgreSQL, "book", false},
+		{dbmeta.PostgreSQL, `"select"`, false},
+		{dbmeta.PostgreSQL, "", false},
+		// year is reserved in Firebird and it is not in PostgreSQL.
+		{dbmeta.Firebird, "year", true},
+		{dbmeta.Firebird, "Year", true},
+		{dbmeta.Firebird, `"year"`, false},
+		{dbmeta.MySQL, "`select`", false},
+		{dbmeta.MySQL, "select", true},
+		{dbmeta.MySQL, "year", false},
+		{dbmeta.Oracle, "level", true},
+		{dbmeta.Oracle, "year", false},
+		{dbmeta.SQLite3, "select", true},
+		{dbmeta.SQLite3, "year", false},
+		{dbmeta.SQLServer, "select", true},
+		{dbmeta.SQLServer, "Table", true},
+		{dbmeta.SQLServer, "[select]", false},
+		{dbmeta.SQLServer, "year", false},
+		{dbmeta.Dialect("no such dialect"), "select", false},
+	} {
+		if _, ok := c.dialect.Info(); !ok {
+			continue
+		}
+		if got := c.dialect.Reserved(c.name); got != c.want {
+			t.Errorf("%s: Reserved(%q) = %t, want %t", c.dialect, c.name, got, c.want)
+		}
+	}
+}

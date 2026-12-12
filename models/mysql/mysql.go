@@ -120,7 +120,9 @@ func init() {
 		Syntax: dbmeta.Syntax{BackslashEscapes: true, DashComments: true, BlockComments: true, HashComments: true, Backticks: true, BeginEndBlocks: true},
 		// MariaDB has RETURNING and MySQL does not, and a statement that MySQL refuses
 		// is an error either way (D264).
-		Statements:  dbmeta.Statements{Returning: dbmeta.ReturningRows},
+		Statements: dbmeta.Statements{Returning: dbmeta.ReturningRows},
+		// The words that MySQL or MariaDB reserves (D329).
+		Reserved:    reserved,
 		Placeholder: func(int) string { return "?" },
 		// usql scans each column into the type the driver reports, and tidb,
 		// vitess and singlestore copy this Info (D230).

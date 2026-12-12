@@ -285,6 +285,92 @@ func TestSQLServerRoutines(t *testing.T) {
 	}
 }
 
+// TestSQLServerTableFunctionColumns checks that the columns of the table that
+// a table function returns come as parameters with the mode table, after the
+// last parameter. A scalar function and a procedure give none. See D328.
+func TestSQLServerTableFunctionColumns(t *testing.T) {
+	db := openSQLServer(t)
+	m := setupSQLServer(t, db)
+	ctx := t.Context()
+
+	type want struct {
+		name, mode, dataType string
+		ordinal              int
+	}
+	check := func(db *sql.DB, schema, routine string, wants []want) {
+		t.Helper()
+		var got []dbmeta.RoutineParameter
+		args := dbmeta.Args{Schema: schema, Parent: routine}.Map()
+		for p, err := range dbmeta.RoutineParameters.All(ctx, m, db, args) {
+			if err != nil {
+				t.Fatalf("reading the parameters of %s: %v", routine, err)
+			}
+			got = append(got, p)
+		}
+		if len(got) != len(wants) {
+			t.Fatalf("%s.%s has %d parameters, want %d: %+v", schema, routine, len(got), len(wants), got)
+		}
+		for i, w := range wants {
+			p := got[i]
+			if p.Name.V != w.name || p.Mode != w.mode || p.DataType != w.dataType || int(p.Ordinal) != w.ordinal {
+				t.Errorf("%s.%s parameter %d is %q %q %q %d, want %+v", schema, routine, i,
+					p.Name.V, p.Mode, p.DataType, p.Ordinal, w)
+			}
+		}
+	}
+	schema := msfixture.Everything.Schema
+	// An inline function and a multi statement function.
+	check(db, schema, "books_by_author", []want{
+		{"@author_id", "in", "int", 1},
+		{"book_id", "table", "int", 2},
+		{"title", "table", "nvarchar", 3},
+	})
+	check(db, schema, "book_titles", []want{
+		{"@min_id", "in", "int", 1},
+		{"book_id", "table", "int", 2},
+		{"title", "table", "nvarchar", 3},
+	})
+	// A scalar function has its return row, and a procedure has none.
+	check(db, schema, "shout", []want{
+		{"", "return", "nvarchar", 0},
+		{"@s", "in", "nvarchar", 1},
+	})
+	check(db, schema, "addup", []want{
+		{"@a", "in", "int", 1},
+		{"@b", "in", "int", 2},
+		{"@total", "out", "int", 3},
+	})
+
+	// Functions keeps the result type that it had, which is empty for a table function.
+	for f, err := range dbmeta.Functions.All(ctx, m, db, dbmeta.Args{Schema: schema, Name: "books_by_author"}.Map()) {
+		if err != nil {
+			t.Fatalf("reading the functions: %v", err)
+		}
+		if f.ResultType.V != "" {
+			t.Errorf("expected no result type for %s, got %q", f.Name, f.ResultType.V)
+		}
+	}
+
+	// The function of the booktest fixture, when dbrun loaded it.
+	bt := openSQLServerAt(t, "booktest")
+	if err := bt.PingContext(ctx); err == nil {
+		var found bool
+		for _, err := range dbmeta.RoutineParameters.All(ctx, m, bt, dbmeta.Args{Schema: "dbo", Parent: "books_by_author"}.Map()) {
+			if err != nil {
+				t.Fatalf("reading the booktest parameters: %v", err)
+			}
+			found = true
+		}
+		if found {
+			check(bt, "dbo", "books_by_author", []want{
+				{"@author_id", "in", "int", 1},
+				{"book_id", "table", "int", 2},
+				{"title", "table", "nvarchar", 3},
+			})
+		}
+	}
+}
+
 // TestSQLServerCatalogExtras covers the kinds SQL Server answers that most
 // databases here do not: a catalog of comments, tablespaces, roles, privileges
 // and DDL triggers.

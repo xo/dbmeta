@@ -101,6 +101,7 @@ func init() {
 		Syntax:         dbmeta.Syntax{DashComments: true, BlockComments: true, BeginEndBlocks: true, AnonymousBlocks: true},
 		Terminator:     dbmeta.TerminatorStrippedUnlessEnd,
 		Fold:           dbmeta.FoldUpper,
+		Reserved:       reserved,
 		Placeholder:    func(n int) string { return ":" + itoa(n) },
 		VersionQuery:   versionQuery,
 		VersionColumns: 1,

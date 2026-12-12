@@ -266,3 +266,45 @@ func (d Dialect) Pattern(p string) (schema, name string) {
 	}
 	return first.String(), second.String()
 }
+
+// ReservedWords builds the function for [Info.Reserved] from a list of words
+// that a model measured, separated by space and written in upper case. The
+// function holds its own copy of the list, so a caller cannot change it.
+func ReservedWords(words string) func(upper string) bool {
+	set := make(map[string]struct{})
+	for w := range strings.FieldsSeq(words) {
+		set[w] = struct{}{}
+	}
+	return func(upper string) bool {
+		_, ok := set[upper]
+		return ok
+	}
+}
+
+// Reserved reports whether name is a reserved word of the product, which is a
+// word that the product refuses as the bare name of a column, so that a client
+// must quote it. The match ignores case. A name that already starts with a
+// double quote, a backtick or a square bracket is quoted, so it is not a
+// reserved word and Reserved returns false for it.
+//
+// The list holds the words that need quoting and not every keyword. A word that
+// the product only treats as a keyword in some places, such as year in PostgreSQL,
+// is not in it. Where two products share a dialect, as MySQL and MariaDB do, or
+// where two releases differ, the list holds a word that any of them reserves. A
+// word quoted when it did not need to be is harmless, and a word left bare when it
+// needed quoting is an error.
+//
+// A dialect that no model is registered for, and a model that holds no list,
+// return false. The list is static data that a model measured against a server,
+// because the method takes no database. See D329.
+func (d Dialect) Reserved(name string) bool {
+	info, ok := d.Info()
+	if !ok || info.Reserved == nil || name == "" {
+		return false
+	}
+	switch name[0] {
+	case '"', '`', '[':
+		return false
+	}
+	return info.Reserved(strings.ToUpper(name))
+}

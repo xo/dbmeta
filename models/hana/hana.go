@@ -78,6 +78,7 @@ func init() {
 		IsBinary: dbmeta.BinaryNames("BINARY", "VARBINARY", "BLOB"),
 		Syntax:   dbmeta.Syntax{DashComments: true, BlockComments: true, BeginEndBlocks: true},
 		Fold:     dbmeta.FoldUpper,
+		Reserved: reserved,
 		// go-hdb binds by position and writes a question mark. A parameter
 		// repeated in the statement is sent twice, which is what every
 		// filter here does, and HANA infers the type from the comparison

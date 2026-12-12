@@ -252,6 +252,16 @@ END`),
 RETURNS TABLE
 AS
 RETURN (SELECT book_id, title FROM dbmeta_fixture.book WHERE author_id = @author_id)`),
+		// A multi statement table function, which declares its columns in a
+		// table variable. SQL Server records them in sys.columns as it does for
+		// an inline one.
+		at("multi statement table function", `CREATE FUNCTION dbmeta_fixture.book_titles(@min_id int)
+RETURNS @titles TABLE (book_id int NOT NULL, title nvarchar(255) NULL)
+AS
+BEGIN
+	INSERT INTO @titles SELECT book_id, title FROM dbmeta_fixture.book WHERE book_id >= @min_id
+	RETURN
+END`),
 
 		at("trigger", `CREATE TRIGGER dbmeta_fixture.book_touch
 ON dbmeta_fixture.book AFTER UPDATE
@@ -302,6 +312,7 @@ END`),
 		at("drop partition function", `IF EXISTS (SELECT 1 FROM sys.partition_functions WHERE name = 'dbmeta_fixture_pf')
 	DROP PARTITION FUNCTION dbmeta_fixture_pf`),
 		drop("drop trigger", "TRIGGER", "dbmeta_fixture.book_touch"),
+		drop("drop multi statement table function", "FUNCTION", "dbmeta_fixture.book_titles"),
 		drop("drop table function", "FUNCTION", "dbmeta_fixture.books_by_author"),
 		drop("drop function", "FUNCTION", "dbmeta_fixture.shout"),
 		drop("drop procedure", "PROCEDURE", "dbmeta_fixture.addup"),

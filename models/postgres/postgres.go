@@ -63,6 +63,7 @@ func init() {
 		// COPY FROM STDIN reads its rows from the client (D307).
 		Statements:     dbmeta.Statements{Returning: dbmeta.ReturningRows, CopyFromStdin: true},
 		Fold:           dbmeta.FoldLower,
+		Reserved:       reserved,
 		Placeholder:    func(n int) string { return "$" + strconv.Itoa(n) },
 		VersionQuery:   `SHOW server_version`,
 		VersionColumns: 1,

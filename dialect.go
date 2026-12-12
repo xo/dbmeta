@@ -278,6 +278,11 @@ type Info struct {
 	// Fold is what the product does to the case of a name that is not
 	// quoted. See [Dialect.FoldIdentifier] and D143.
 	Fold Fold
+	// Reserved says whether a name in upper case is a reserved word of the
+	// product, which a client must quote to use as the name of a column. Nil
+	// when the model holds no list. [ReservedWords] builds the function, and
+	// [Dialect.Reserved] is the accessor. See D329.
+	Reserved func(upper string) bool
 
 	// Product is the text a client prints for the version of a product that
 	// has no statement that reads its version, such as "Amazon DynamoDB". Empty

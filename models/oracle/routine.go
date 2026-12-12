@@ -129,29 +129,52 @@ func registerRoutines() {
 				always(`, a.owner AS "schema"`),
 				always(`, a.object_name AS "routine"`),
 				always(`, TO_CHAR(a.object_id) AS "routine_id"`),
-				always(`, a.argument_name AS "name"`),
-				always(`, a.position AS "ordinal"`),
-				always(`, a.in_out AS "mode"`),
-				always(`, a.data_type AS "data_type"`),
+				always(`, COALESCE(t.attr_name, a.argument_name) AS "name"`),
+				// The columns of a table function follow the last parameter, as
+				// the table columns of a PostgreSQL function do. The probe for
+				// the last parameter runs for one function. See D327.
+				always(`, CASE WHEN t.attr_name IS NULL THEN a.position` +
+					` ELSE t.attr_no + (SELECT MAX(l.position) FROM all_arguments l` +
+					`  WHERE l.owner = a.owner AND l.object_id = a.object_id` +
+					`  AND l.package_name IS NULL AND l.data_level = 0) END AS "ordinal"`),
+				always(`, CASE WHEN t.attr_name IS NULL THEN a.in_out ELSE 'table' END AS "mode"`),
+				always(`, CASE WHEN t.attr_name IS NULL THEN a.data_type ELSE t.attr_type_name END AS "data_type"`),
 				// default_value is a LONG. A LONG cannot be joined, compared
 				// or wrapped, and is selected bare and scanned as text, the
-				// same way all_tab_cols.data_default is.
+				// same way all_tab_cols.data_default is. It also cannot be in a
+				// UNION, so the table columns come from a join and not from a
+				// second SELECT.
 				always(`, a.default_value AS "default"`),
 				always(`FROM all_arguments a`),
-				// data_level above zero is a field of a record argument, and
-				// position zero is the return value rather than an argument.
-				always(`WHERE a.package_name IS NULL AND a.data_level = 0 AND a.position > 0`),
+				// The return value of a function is position zero. A collection
+				// of an object type names its columns in the attributes of the
+				// element type, and all_arguments has no rows below it for a
+				// type that has a name. The two joins give no row for a position
+				// above zero, so an argument is never repeated.
+				always(`LEFT JOIN all_coll_types c ON a.position = 0 AND a.data_type IN ('TABLE', 'VARRAY')` +
+					` AND c.owner = a.type_owner AND c.type_name = a.type_name`),
+				always(`LEFT JOIN all_type_attrs t ON t.owner = c.elem_type_owner AND t.type_name = c.elem_type_name`),
+				// data_level above zero is a field of a record argument, which
+				// is left out. Position zero is the return value, and only the
+				// columns of a returned table are kept. A scalar return has no
+				// row, and neither has a table of a scalar, which names no column.
+				always(`WHERE a.package_name IS NULL AND a.data_level = 0`),
+				always(`AND (a.position > 0 OR t.attr_name IS NOT NULL)`),
 				notSystem("AND", "a.owner"),
 				always(`AND (@schema IS NULL OR a.owner LIKE @schema)`),
 				always(`AND (@parent IS NULL OR a.object_name LIKE @parent)`),
-				always(`AND (@name IS NULL OR a.argument_name LIKE @name)`),
-				always(`ORDER BY a.owner, a.object_name, a.position`),
+				always(`AND (@name IS NULL OR COALESCE(t.attr_name, a.argument_name) LIKE @name)`),
+				// The table columns have position zero and come after the parameters.
+				always(`ORDER BY a.owner, a.object_name, a.object_id,` +
+					` CASE WHEN t.attr_name IS NULL THEN 0 ELSE 1 END, a.position, t.attr_no`),
 			},
 			Fields: []dbmeta.Field{
 				{Name: "catalog"}, {Name: "schema"}, {Name: "routine"},
 				{Name: "routine_id"},
 				{Name: "name", Desc: "absent for an argument the caller passes by position"},
-				{Name: "ordinal"}, {Name: "mode"}, {Name: "data_type"},
+				{Name: "ordinal", Desc: "a column of a returned table follows the last parameter"},
+				{Name: "mode", Desc: "IN, OUT or IN/OUT, and table for a column of the table that a function returns. The return value has no row of its own"},
+				{Name: "data_type"},
 				{Name: "default", Desc: "the DEFAULT text, which Oracle stores as a LONG"},
 			},
 			Params: childParams("routine", "parameter"),

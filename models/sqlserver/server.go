@@ -134,14 +134,41 @@ func registerRoutines() {
 			always(`AND (@schema = '' OR s.name LIKE @schema)`),
 			always(`AND (@parent = '' OR o.name LIKE @parent)`),
 			always(`AND (@name = '' OR COALESCE(pr.name, '') LIKE @name)`),
+			// The columns of the table that a table function returns follow
+			// its last parameter, as the table columns of a PostgreSQL
+			// function do. IF is an inline function, TF has a table variable
+			// and FT is a CLR function, which sys.columns describes the same
+			// way. The probe for the last parameter runs for one function.
+			// See D328.
+			always(`UNION ALL`),
+			always(`SELECT DB_NAME(), s.name, o.name, CAST(o.object_id AS varchar(20))`),
+			always(`, c.name`),
+			always(`, CAST(c.column_id AS bigint) + (SELECT CAST(COALESCE(MAX(pr.parameter_id), 0) AS bigint)` +
+				` FROM sys.parameters pr WHERE pr.object_id = o.object_id)`),
+			always(`, 'table', ty.name, NULL`),
+			always(`FROM sys.columns c`),
+			always(`JOIN sys.objects o ON o.object_id = c.object_id`),
+			always(`JOIN sys.schemas s ON s.schema_id = o.schema_id`),
+			always(`JOIN sys.types ty ON ty.user_type_id = c.user_type_id`),
+			always(`WHERE o.type IN ('IF', 'TF', 'FT')`),
+			always(`AND ` + notSystem),
+			always(`AND (@schema = '' OR s.name LIKE @schema)`),
+			always(`AND (@parent = '' OR o.name LIKE @parent)`),
+			always(`AND (@name = '' OR c.name LIKE @name)`),
 			always(`ORDER BY 2, 3, 6`),
 		},
 		Fields: []dbmeta.Field{
 			{Name: "catalog"}, {Name: "schema"}, {Name: "routine"},
 			{Name: "routine_id", Desc: "the object id, the same value Function.ID carries"},
 			{Name: "name", Desc: "absent for the row that describes a function's return value"},
-			{Name: "ordinal", Desc: "one based, and zero for a function's return value"},
-			{Name: "mode", Desc: "in, out, or return for a function's return value"},
+			{
+				Name: "ordinal",
+				Desc: "one based, and zero for a function's return value. A table column follows the last parameter",
+			},
+			{
+				Name: "mode",
+				Desc: "in, out, or return for a function's return value, and table for a column of the table that a table function returns",
+			},
 			{Name: "data_type"},
 			{
 				Name: "default",

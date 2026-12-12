@@ -88,6 +88,7 @@ func init() {
 		// RETURNING sends the changed rows to the client (D264).
 		Statements: dbmeta.Statements{Returning: dbmeta.ReturningRows},
 		Fold:       dbmeta.FoldUpper,
+		Reserved:   reserved,
 		// Firebird binds by position and writes a question mark. A parameter
 		// repeated in the statement is sent twice, which is what every filter
 		// here does, and the server infers the type from the comparison

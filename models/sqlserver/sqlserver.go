@@ -86,6 +86,7 @@ func init() {
 		// sqlcmd prints binary types as 0x and upper case hex (D258).
 		IsBinary: dbmeta.BinaryNames("BINARY", "VARBINARY", "IMAGE", "TIMESTAMP", "ROWVERSION"),
 		Syntax:   dbmeta.Syntax{Brackets: true, DashComments: true, BlockComments: true, BeginEndBlocks: true},
+		Reserved: reserved,
 		// OUTPUT sends the changed rows to the client unless it has an INTO, and
 		// EXEC and EXECUTE return the rows of a procedure (D264).
 		Statements:     dbmeta.Statements{Returning: dbmeta.ReturningOutput, ExecuteReturnsRows: true},
