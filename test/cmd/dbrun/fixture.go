@@ -88,6 +88,9 @@ func doFixture(ctx context.Context, r runner, t target, o options) error {
 	if o.fixture == "chinook" {
 		return doChinook(ctx, r, t)
 	}
+	if o.fixture == "booktest" {
+		return doBooktest(ctx, r, t)
+	}
 	if o.fixture == "dump" {
 		return doDump(ctx, r, t)
 	}
@@ -95,7 +98,7 @@ func doFixture(ctx context.Context, r runner, t target, o options) error {
 		return doMovies(ctx, r, t)
 	}
 	if o.fixture != "examples" {
-		return fmt.Errorf("no fixture called %q. They are examples, northwind, chinook, dump and movies", o.fixture)
+		return fmt.Errorf("no fixture called %q. They are examples, northwind, chinook, booktest, dump and movies", o.fixture)
 	}
 	if t.Kind == kindHosted {
 		return errors.New("a hosted service is not a place to drop and make tables")

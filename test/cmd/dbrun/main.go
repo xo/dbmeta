@@ -256,10 +256,12 @@ Commands:
               and books. northwind is the database northwind, for PostgreSQL,
               MySQL, MariaDB, SQL Server, Oracle, SQLite, DuckDB, Firebird and
               SAP HANA. chinook is the database chinook, a music store, for the
-              same products. dump is the database dump, with the objects that test a dump,
+              same products. booktest is the database booktest, the empty tables of
+              the dbtpl example, for PostgreSQL, SQL Server, Oracle, MySQL, MariaDB,
+              SQLite and DuckDB. dump is the database dump, with the objects that test a dump,
               for PostgreSQL, SQL Server, Oracle, MySQL, MariaDB, SQLite and DuckDB.
               movies is a movie graph, for Neo4j. usql applies the
-              scripts of northwind, chinook and movies. Run as: dbrun fixture examples <selector>
+              scripts of northwind, chinook, booktest and movies. Run as: dbrun fixture examples <selector>
   list        show what a selector expands to, without touching anything
   build       build the images this repository makes, such as Cassandra's
   provision   build a Windows machine, which takes about an hour, or import

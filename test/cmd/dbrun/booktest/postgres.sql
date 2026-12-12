@@ -1,0 +1,36 @@
+-- Booktest for PostgreSQL, from postgres_schema.sql of the dbtpl example
+-- _examples/booktest/sql in https://github.com/xo/dbtpl, commit f94a43e969097fa.
+-- dbmeta changes: none. The file is the original.
+-- The tables are empty, because the program of the example inserts its own rows.
+
+CREATE TABLE authors (
+  author_id SERIAL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL DEFAULT ''
+);
+
+CREATE INDEX authors_name_idx ON authors (name);
+
+CREATE TYPE book_type AS ENUM (
+  'FICTION',
+  'NONFICTION'
+);
+
+CREATE TABLE books (
+  book_id SERIAL PRIMARY KEY,
+  author_id INTEGER NOT NULL REFERENCES authors (author_id),
+  isbn VARCHAR(255) DEFAULT '' NOT NULL UNIQUE,
+  book_type book_type DEFAULT 'FICTION' NOT NULL,
+  title VARCHAR(255) DEFAULT '' NOT NULL,
+  year INTEGER DEFAULT 2000 NOT NULL,
+  available TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  description TEXT DEFAULT '' NOT NULL,
+  tags VARCHAR[] DEFAULT '{}' NOT NULL
+);
+
+CREATE INDEX books_title_idx ON books (title, year);
+
+CREATE FUNCTION say_hello(name VARCHAR(255)) RETURNS VARCHAR(255) AS $$
+BEGIN
+  RETURN 'hello ' || name;
+END;
+$$ LANGUAGE plpgsql;
