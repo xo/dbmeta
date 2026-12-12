@@ -178,11 +178,11 @@ func integerType(t dump.Type) string {
 }
 
 // decimalType writes DECIMAL(p,s). A decimal of DuckDB has at most 38 digits,
-// and a decimal with no limit has no equivalent.
+// and a decimal with no limit is a DOUBLE at the Lossy level.
 func decimalType(t dump.Type) (dump.Rendering, error) {
 	switch {
 	case t.Precision == 0:
-		return dump.Rendering{}, dump.ErrNoEquivalent
+		return dump.UnboundedDecimal("DOUBLE"), nil
 	case t.Precision > maxDecimal:
 		return dump.Rendering{
 			SQL:   "DECIMAL(" + strconv.Itoa(maxDecimal) + "," + strconv.Itoa(min(t.Scale, maxDecimal)) + ")",

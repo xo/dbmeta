@@ -9,7 +9,7 @@ means an agent or a peer session suggested it and a maintainer has not confirmed
 "Open" means nobody has chosen yet. A decision that changes an earlier one
 says so in its status, as "Amends D50", and the earlier one says it back, as
 "Amended by D111". Read the status before the decision.
-144 of them amend or replace an earlier one, and a decision read without its
+146 of them amend or replace an earlier one, and a decision read without its
 amendment is worse than no decision.
 
 A new decision gets the next number and a file of its own. Add its row here.
@@ -335,7 +335,13 @@ file.
 | [D314](D314-a-column-names-the-sequence-it-owns.md) | A column names the sequence it owns | Amends D47 |
 | [D315](D315-only-a-lone-integer-key-is-the-rowid.md) | Only a lone INTEGER key is the rowid | Decided |
 | [D316](D316-dbrun-fixture-chinook-makes-a-music-store.md) | dbrun fixture chinook makes a music store | Decided |
-| [D317](D317-dbrun-fixture-booktest-makes-the-dbtpl-tables.md) | dbrun fixture booktest makes the tables of the dbtpl example | Decided |
+| [D317](D317-dbrun-fixture-booktest-makes-the-dbtpl-tables.md) | dbrun fixture booktest makes the tables of the dbtpl example | Amended by D324 |
 | [D318](D318-hana-reads-the-columns-of-a-table-function-and-a-primary-key-is-unique.md) | HANA reads the columns of a table function, and a primary key index is unique | Amended by D319 |
 | [D319](D319-a-hana-table-function-has-no-return-row.md) | A HANA table function has no return row | Amends D318 |
-
+| [D320](D320-an-unconstrained-decimal-is-lossy-on-most-targets.md) | An unconstrained decimal is lossy on most targets | Decided |
+| [D321](D321-oracle-reads-defaults-and-types-as-people-write-them.md) | Oracle reads defaults and types as people write them | Decided |
+| [D322](D322-an-oracle-vector-has-its-dimensions-and-format.md) | An Oracle vector has its dimensions and format | Decided |
+| [D323](D323-the-booktest-fixture-has-a-table-function-on-sql-server.md) | The booktest fixture has a table function on SQL Server | Decided |
+| [D324](D324-the-booktest-fixture-is-on-hana-and-firebird.md) | The booktest fixture is on HANA and Firebird | Decided. Amends D317 |
+| [D325](D325-sqlite-reads-the-temp-and-attached-schemas.md) | SQLite reads the temp and attached schemas | Amended by D326 |
+| [D326](D326-rqlite-and-libsql-read-main-only-and-pin-the-join-order.md) | rqlite and libSQL read main only, and a pragma join has a fixed order | Decided. Amends D325 |

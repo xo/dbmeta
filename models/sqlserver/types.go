@@ -183,10 +183,10 @@ func integerType(t dump.Type) (dump.Rendering, error) {
 }
 
 // decimalType writes decimal(p,s). SQL Server has at most 38 digits, and a
-// decimal with no limit has no equivalent.
+// decimal with no limit is a float at the Lossy level.
 func decimalType(t dump.Type) (dump.Rendering, error) {
 	if t.Precision == 0 {
-		return dump.Rendering{}, dump.ErrNoEquivalent
+		return dump.UnboundedDecimal("float"), nil
 	}
 	p, s := t.Precision, t.Scale
 	var r dump.Rendering

@@ -262,18 +262,6 @@ into it for a compressed column, so the type reads `text /*M!100301 COMPRESSED*/
 on 12.3. D205 reads `Column.Compression` from that comment and did not change
 `DataType`. A caller that compares types sees the comment.
 
-### SQLite reads only the main database
-
-`Tables`, `Columns` and the kinds beside them read `sqlite_schema`, which is the
-main database. A TEMP table or view, which lives in `sqlite_temp_schema`, and a
-database that `ATTACH` added are not listed, although `Schemas` and `Databases`
-read `pragma_database_list` and name every attached database. `Table.Schema` is
-always `main`. The `dbtpl` maintainers found it on 2026-12-12. `dbtpl` works
-around it in its query mode by describing the result of the query, so nothing is
-blocked. The fix is to read `sqlite_temp_schema` and to run the statement once
-for each name that `pragma_database_list` gives, which needs one statement per
-attached database or a `UNION ALL` built from that list.
-
 ### Vitess reads the size of one tablet
 
 `Table.Size` and `Rows` on Vitess are the numbers of the tablet that vtgate

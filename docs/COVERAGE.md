@@ -386,12 +386,12 @@ reasons are in the table under The seven kinds psql has no command for.
 | Question | What SQLite reads |
 | --- | --- |
 | `Schemas`, `Databases` | `pragma_database_list`. An attached database is what SQLite calls a schema and it is also the only thing it calls a database, so both answer with the same rows. |
-| `Tables` | `sqlite_schema`. A table backed by a module reports its type as `virtual` rather than `table`, because it does not behave like one. |
-| `Columns` | `sqlite_schema` joined to `pragma_table_xinfo`. The xinfo form rather than info, so that a generated column and a virtual table's hidden column appear. |
+| `Tables` | `pragma_table_list`, joined to `sqlite_schema` for the text. A table backed by a module reports its type as `virtual` rather than `table`, because it does not behave like one. |
+| `Columns` | `pragma_table_list` joined to `pragma_table_xinfo`. The xinfo form rather than info, so that a generated column and a virtual table's hidden column appear. |
 | `Indexes` | `pragma_index_list`, which carries what `sqlite_schema` cannot: whether the index is unique and whether SQLite made it for a constraint. |
 | `IndexColumns` | `pragma_index_xinfo`, filtered to the columns the index is on rather than the ones it carries to reach a row. |
 | `Constraints` | Three pragmas joined. See below. |
-| `Triggers` | `sqlite_schema`. The definition is the whole `CREATE TRIGGER` statement, because SQLite keeps nothing else. |
+| `Triggers` | `sqlite_schema` of main and of temp. The definition is the whole `CREATE TRIGGER` statement, because SQLite keeps nothing else. |
 | `Functions` | `pragma_function_list`, folded to one row per name and kind. |
 | `Collations` | `pragma_collation_list`. |
 | `Settings` | One `SELECT` per pragma, joined by `UNION ALL`. See below. |
@@ -400,8 +400,36 @@ A correlated table-valued join is what makes most of these one statement
 rather than one per table:
 
 ```sql
-FROM sqlite_schema m JOIN pragma_table_xinfo(m.name) c
+FROM pragma_table_list t JOIN pragma_table_xinfo(t.name, t.schema) c
 ```
+
+### Temp and attached databases
+
+Every kind that reads objects reads every schema that `pragma_database_list`
+names, which is `main`, `temp` and each database that `ATTACH` added. Without
+a schema the answer is `main`, as it always was. A `schema` pattern chooses
+another one, and `%` chooses all of them (D325).
+
+`pragma_table_list` names the objects of every schema, and the per table pragmas
+take the schema as their second argument, so those answers are complete for an
+attached database. The text of an object is in the `sqlite_schema` of its
+schema, and a statement cannot name a schema that it does not contain. The
+statements read `main.sqlite_schema` and `temp.sqlite_schema`, so an attached
+database lacks the following:
+
+| Kind | What an attached database lacks |
+| --- | --- |
+| `Tables` | `Definition` is absent |
+| `Views` | `Definition` is absent, and the view is still listed |
+| `Indexes` | `Definition` and `Predicate` are absent |
+| `Triggers` | No trigger is listed, because only `sqlite_schema` holds one |
+
+Everything else is answered for an attached database. libSQL vector indexes are
+found in `main` only.
+
+rqlite 10.8.0 and libSQL 0.24.33 answer `main` only. rqlite refuses `ATTACH`, and
+its HTTP API runs each statement on its own connection, so a temp table does not
+last. libSQL refuses both `ATTACH` and `CREATE TEMP TABLE`. See D326.
 
 ### The one query that answers incompletely
 
@@ -487,14 +515,14 @@ filled. D208 measured each one on SQLite 3.53.4, on both drivers.
 
 | Field or kind | What SQLite fills |
 | --- | --- |
-| `Table.Persistence` | `permanent` for a table, because the statement reads `sqlite_schema`, which is the main database. NULL for a view. A temporary table is in `sqlite_temp_schema`, which the model does not read |
+| `Table.Persistence` | `temporary` for a table in the temp schema and `permanent` for every other. NULL for a view (D325) |
 | `Table.Options` | NULL. `pragma_table_list` has `strict` and `wr`, which is WITHOUT ROWID, and a join to it for every table costs time that grows with the square of the catalog: 0.9 ms at 300 tables, 88 ms at 3000 and 2.2 s at 9000. A read of one table also grows with the catalog |
 | `Table.Size` | NULL. `dbstat` scans the file, and the mattn driver is built without it. modernc has it |
 | `Table.Rows`, `Owner`, `AccessMethod` | NULL. SQLite keeps no row count and no owner. The module of a virtual table is only in the text of its CREATE statement |
 | `Index.Predicate` | the text after WHERE of a partial index, cut from the CREATE INDEX statement. Absent for an index that covers every row |
 | `Index.Clustered` | true for the primary key index of a WITHOUT ROWID table, and false for every other index |
-| `Index.Definition` | the CREATE INDEX statement. Absent for an index that SQLite made for a PRIMARY KEY or UNIQUE clause |
-| `Index.Using`, `Persistence`, `ConstraintType` | `btree` (`diskann` on libSQL), `permanent`, and `p` or `u` for an index that SQLite made for a constraint |
+| `Index.Definition` | the CREATE INDEX statement. Absent for an index that SQLite made for a PRIMARY KEY or UNIQUE clause, and for an index in an attached database |
+| `Index.Using`, `Persistence`, `ConstraintType` | `btree` (`diskann` on libSQL), `temporary` in the temp schema and `permanent` elsewhere, and `p` or `u` for an index that SQLite made for a constraint |
 | `Index.Size`, `Valid`, `Owner`, `Options` | NULL. There is no source |
 | `Column.Storage`, `Compression`, `StatsTarget` | NULL. SQLite has none of the three |
 | `Constraint.Enforced` | NULL. A key is checked only on a connection that turned `foreign_keys` on, so no catalog column says it |

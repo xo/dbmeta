@@ -58,7 +58,6 @@ func TestTheTypesOfCrateDBAreWritten(t *testing.T) {
 	}
 	for _, in := range []dump.Type{
 		{Kind: dump.Binary}, {Kind: dump.Interval}, {Kind: dump.JSON}, {Kind: dump.TimeOfDay},
-		{Kind: dump.Decimal},
 	} {
 		if _, err := dump.RenderType(dbmeta.CrateDB, in); !errors.Is(err, dump.ErrNoEquivalent) {
 			t.Errorf("RenderType(%s) is %v, and want no equivalent", in.Kind, err)

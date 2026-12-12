@@ -18,7 +18,7 @@ import (
 // booktestFiles holds the SQL of the booktest fixture (D317). Each product has
 // one file, and each file names the dbtpl example that it comes from.
 //
-//go:embed booktest/postgres.sql booktest/mysql.sql booktest/sqlserver.sql booktest/oracle.sql booktest/sqlite3.sql booktest/duckdb.sql
+//go:embed booktest/postgres.sql booktest/mysql.sql booktest/sqlserver.sql booktest/oracle.sql booktest/sqlite3.sql booktest/duckdb.sql booktest/hana.sql booktest/firebird.sql
 var booktestFiles embed.FS
 
 // booktestSource names the file of a product, and what goes at the top of it.
@@ -59,6 +59,15 @@ var booktestSources = map[dbmeta.Dialect]booktestSource{
 	dbmeta.DuckDB: {
 		file:  "booktest/duckdb.sql",
 		count: "SELECT (SELECT COUNT(*) FROM authors), (SELECT COUNT(*) FROM books)",
+	},
+	dbmeta.Firebird: {
+		file:  "booktest/firebird.sql",
+		count: "SELECT (SELECT COUNT(*) FROM authors), (SELECT COUNT(*) FROM books) FROM rdb$database",
+	},
+	dbmeta.HANA: {
+		file:   "booktest/hana.sql",
+		header: "SET SCHEMA booktest;\n",
+		count:  "SELECT (SELECT COUNT(*) FROM booktest.authors), (SELECT COUNT(*) FROM booktest.books) FROM dummy",
 	},
 }
 
@@ -118,6 +127,10 @@ func doBooktest(ctx context.Context, r runner, t target) error {
 		where = "the file " + fixtureFile(t, booktestDatabase)
 	case t.Dialect == dbmeta.Oracle:
 		where = "the user " + booktestDatabase
+	case t.Dialect == dbmeta.HANA:
+		where = "the schema " + booktestDatabase
+	case t.Dialect == dbmeta.Firebird:
+		where = "the tables of the database"
 	}
 	fmt.Printf("  %-*s booktest: empty authors and books, in %s\n", nameWidth(), t.Name, where)
 	return nil
@@ -151,6 +164,14 @@ func booktestPrepare(ctx context.Context, t target) error {
 				"] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [" + booktestDatabase + "]; END",
 			"CREATE DATABASE [" + booktestDatabase + "]",
 		})
+	case dbmeta.Firebird:
+		// Firebird has no schemas, so the fixture shares the database with
+		// everything else in it and drops only its own tables, the child first.
+		return dropEach(ctx, t, []string{"DROP TABLE books", "DROP TABLE authors", "DROP FUNCTION say_hello"})
+	case dbmeta.HANA:
+		// The first drop fails when there is no schema, which is not a fault.
+		_ = runSteps(ctx, dsn, dialectDriver(t), []string{"DROP SCHEMA " + booktestDatabase + " CASCADE"})
+		return runSteps(ctx, dsn, dialectDriver(t), []string{"CREATE SCHEMA " + booktestDatabase})
 	case dbmeta.SQLite3, dbmeta.DuckDB:
 		// An embedded database is a file, and the fixture owns a file of its
 		// own, so that a run leaves nothing of the one before.

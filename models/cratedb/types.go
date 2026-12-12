@@ -107,7 +107,10 @@ func renderType(t dump.Type) (dump.Rendering, error) {
 		}
 		return exact("double precision")
 	case dump.Decimal:
-		if t.Precision == 0 || t.Precision > maxNumericPrecision {
+		if t.Precision == 0 {
+			return dump.UnboundedDecimal("double precision"), nil
+		}
+		if t.Precision > maxNumericPrecision {
 			return dump.Rendering{}, dump.ErrNoEquivalent
 		}
 		return exact("numeric(" + strconv.Itoa(t.Precision) + "," + strconv.Itoa(t.Scale) + ")")

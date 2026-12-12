@@ -1,6 +1,7 @@
 -- Booktest for Oracle, from oracle_schema.sql of the dbtpl example
 -- _examples/booktest/sql in https://github.com/xo/dbtpl, commit f94a43e969097fa.
--- dbmeta changes: none. dbrun makes the user booktest and runs the file in its schema.
+-- dbmeta changes: the type book_row, the type book_rows and the pipelined function
+-- books_by_author at the end, which dbtpl needs for SELECT * FROM TABLE(books_by_author(1)). dbrun makes the user booktest and runs the file in its schema.
 -- The tables are empty, because the program of the example inserts its own rows.
 
 CREATE TABLE authors (
@@ -26,4 +27,19 @@ CREATE INDEX books_title_idx ON books (title, year);
 CREATE FUNCTION say_hello(name IN NVARCHAR2) RETURN NVARCHAR2 AS
 BEGIN
   RETURN 'hello ' || name\;
+END\;;
+
+CREATE TYPE book_row AS OBJECT (
+  book_id INTEGER,
+  title NVARCHAR2(255)
+);
+
+CREATE TYPE book_rows AS TABLE OF book_row;
+
+CREATE FUNCTION books_by_author(p_author_id IN INTEGER) RETURN book_rows PIPELINED AS
+BEGIN
+  FOR r IN (SELECT book_id, title FROM books WHERE author_id = p_author_id ORDER BY book_id) LOOP
+    PIPE ROW (book_row(r.book_id, r.title))\;
+  END LOOP\;
+  RETURN\;
 END\;;

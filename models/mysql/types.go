@@ -229,10 +229,10 @@ func integerType(t dump.Type) string {
 }
 
 // decimalType writes decimal(p,s). MySQL has at most 65 digits and a scale of
-// 30, and a decimal with no limit has no equivalent.
+// 30, and a decimal with no limit is a double at the Lossy level.
 func decimalType(t dump.Type) (dump.Rendering, error) {
 	if t.Precision == 0 {
-		return dump.Rendering{}, dump.ErrNoEquivalent
+		return dump.UnboundedDecimal("double"), nil
 	}
 	p, s := t.Precision, t.Scale
 	var r dump.Rendering

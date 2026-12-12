@@ -68,6 +68,7 @@ func TestRenderTypeWritesDuckDB(t *testing.T) {
 		{"unsigned smallint", dump.Type{Kind: dump.Integer, Bits: 16, Unsigned: true}, "USMALLINT", dump.Exact},
 		{"decimal", dump.Type{Kind: dump.Decimal, Precision: 10, Scale: 2}, "DECIMAL(10,2)", dump.Exact},
 		{"huge decimal", dump.Type{Kind: dump.Decimal, Precision: 50, Scale: 2}, "DECIMAL(38,2)", dump.Lossy},
+		{"decimal with no precision", dump.Type{Kind: dump.Decimal}, "DOUBLE", dump.Lossy},
 		{"varchar", dump.Type{Kind: dump.String, Length: 20}, "VARCHAR", dump.Exact},
 		{"nanoseconds", dump.Type{Kind: dump.LocalTimestamp, Precision: 9}, "TIMESTAMP_NS", dump.Exact},
 		{"instant nanoseconds", dump.Type{Kind: dump.Timestamp, Precision: 9}, "TIMESTAMP WITH TIME ZONE", dump.Lossy},
@@ -83,7 +84,7 @@ func TestRenderTypeWritesDuckDB(t *testing.T) {
 			t.Errorf("%s: got %q at %s, want %q at %s", tt.name, got.SQL, got.Level, tt.sql, tt.level)
 		}
 	}
-	for _, in := range []dump.Type{{Kind: dump.Decimal}, {Kind: dump.IPAddress}, {Kind: dump.Geometry}} {
+	for _, in := range []dump.Type{{Kind: dump.IPAddress}, {Kind: dump.Geometry}} {
 		if _, err := dump.RenderType(dbmeta.DuckDB, in); !errors.Is(err, dump.ErrNoEquivalent) {
 			t.Errorf("%s gave %v, want ErrNoEquivalent", in.Kind, err)
 		}

@@ -103,7 +103,7 @@ func TestRenderTypeWritesMySQL(t *testing.T) {
 		}
 	}
 	for _, in := range []dump.Type{
-		{Kind: dump.UUID}, {Kind: dump.Interval}, {Kind: dump.Array}, {Kind: dump.Decimal},
+		{Kind: dump.UUID}, {Kind: dump.Interval}, {Kind: dump.Array},
 		{Kind: dump.TimeOfDayOffset}, {Kind: dump.IPAddress},
 	} {
 		if _, err := dump.RenderType(dbmeta.MySQL, in); !errors.Is(err, dump.ErrNoEquivalent) {

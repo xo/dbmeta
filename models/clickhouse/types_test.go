@@ -56,7 +56,7 @@ func TestTheTypesOfClickHouseAreWritten(t *testing.T) {
 			t.Errorf("RenderType(%+v) is %q %v, %v, and want %q %v", tt.in, got.SQL, got.Level, err, tt.sql, tt.level)
 		}
 	}
-	for _, in := range []dump.Type{{Kind: dump.Interval}, {Kind: dump.TimeOfDay}, {Kind: dump.JSON}, {Kind: dump.Decimal}} {
+	for _, in := range []dump.Type{{Kind: dump.Interval}, {Kind: dump.TimeOfDay}, {Kind: dump.JSON}} {
 		if _, err := dump.RenderType(dbmeta.ClickHouse, in); !errors.Is(err, dump.ErrNoEquivalent) {
 			t.Errorf("RenderType(%s) is %v, and want no equivalent", in.Kind, err)
 		}

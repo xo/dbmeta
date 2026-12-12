@@ -258,7 +258,7 @@ Commands:
               SAP HANA. chinook is the database chinook, a music store, for the
               same products. booktest is the database booktest, the empty tables of
               the dbtpl example, for PostgreSQL, SQL Server, Oracle, MySQL, MariaDB,
-              SQLite and DuckDB. dump is the database dump, with the objects that test a dump,
+              SQLite, DuckDB, Firebird and SAP HANA. dump is the database dump, with the objects that test a dump,
               for PostgreSQL, SQL Server, Oracle, MySQL, MariaDB, SQLite and DuckDB.
               movies is a movie graph, for Neo4j. usql applies the
               scripts of northwind, chinook, booktest and movies. Run as: dbrun fixture examples <selector>

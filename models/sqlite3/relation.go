@@ -12,18 +12,16 @@ import (
 const indexType = `CASE i.origin WHEN 'c' THEN 'btree' WHEN 'u' THEN 'unique constraint'` +
 	` WHEN 'pk' THEN 'primary key' ELSE i.origin END`
 
-// tableType is the word for the kind of the entry m of sqlite_schema.
-const tableType = `CASE m.type WHEN 'view' THEN 'view'` +
-	` WHEN 'table' THEN CASE WHEN m.sql LIKE 'CREATE VIRTUAL TABLE%'` +
-	` THEN 'virtual' WHEN ` + shadowTable + ` THEN 'shadow' ELSE 'table' END ELSE m.type END`
+// tableType is the word for the kind of the entry t of pragma_table_list. It
+// says table, view, virtual for a table that a module backs, and shadow for a
+// table that a virtual table keeps for itself, such as the content table of an
+// FTS5 table. The module makes a shadow table, so a script that wrote it again
+// collides with the one the module makes.
+const tableType = `t.type`
 
-// shadowTable tells that the table m is one that a virtual table keeps for
-// itself, such as the content table of an FTS5 table. The module makes it, so a
-// script that wrote it again collides with the one the module makes.
-const shadowTable = `EXISTS (SELECT 1 FROM sqlite_schema v WHERE v.type = 'table'` +
-	` AND v.sql LIKE 'CREATE VIRTUAL TABLE%' AND m.name IN (v.name || '_data', v.name || '_idx',` +
-	` v.name || '_content', v.name || '_docsize', v.name || '_config', v.name || '_segdir',` +
-	` v.name || '_segments', v.name || '_stat', v.name || '_node', v.name || '_rowid', v.name || '_parent'))`
+// persistence is permanent for a table and for an index, temporary for one in
+// the temp schema, and absent for a view.
+const persistence = `CASE WHEN t.schema = 'temp' THEN 'temporary' ELSE 'permanent' END`
 
 // indexPredicate is the WHERE clause of a partial index, cut from the
 // statement that made it. SQLite keeps the statement as written, and it has no
@@ -112,25 +110,26 @@ func registerRelations() {
 	dbmeta.Tables.Register(dbmeta.SQLite3, &dbmeta.Binding[dbmeta.Table]{
 		Stmt: dbmeta.Stmt{
 			always(`SELECT '' AS "catalog"`),
-			always(`, ` + mainSchema),
-			always(`, m.name AS "name"`),
+			always(`, t.schema AS "schema"`),
+			always(`, t.name AS "name"`),
 			always(`, ` + tableType + ` AS "type"`),
 			always(`, NULL AS "comment"`),
-			// sqlite_schema is the main database, and a temporary table is
-			// in sqlite_temp_schema, which this query does not read.
-			always(`, CASE m.type WHEN 'table' THEN 'permanent' END AS "persistence"`),
-			always(`, CASE m.type WHEN 'table' THEN m.sql END AS "definition"`),
-			always(`FROM sqlite_schema m`),
-			always(`WHERE m.type IN ('table', 'view')`),
-			notSystem("m.name"),
-			always(`AND (@schema = '' OR 'main' LIKE @schema)`),
-			always(`AND (@name = '' OR m.name LIKE @name)`),
+			always(`, CASE WHEN t.type = 'view' THEN NULL ELSE ` + persistence + ` END AS "persistence"`),
+			// The text is in sqlite_schema, which a statement reaches only for
+			// main and temp. An attached database has no definition here.
+			always(`, CASE WHEN t.type <> 'view' THEN m.sql END AS "definition"`),
+			always(listed),
+			always(`LEFT JOIN ` + schemaText + ` m ON m.sch = t.schema AND m.name = t.name`),
+			always(`WHERE ` + notCatalog),
+			notSystem("t.name"),
+			always(inSchema("t.schema")),
+			always(`AND (@name = '' OR t.name LIKE @name)`),
 			always(`AND (@types = '' OR ` + dbmeta.InList(`@types`, tableType) + `)`),
-			always(`ORDER BY m.name`),
+			always(`ORDER BY t.schema, t.name`),
 		},
 		Fields: []dbmeta.Field{
 			{Name: "catalog", Desc: "always empty: SQLite has no catalog above a schema"},
-			{Name: "schema", Desc: "always main: sqlite_schema describes the main database"},
+			{Name: "schema", Desc: "main, temp, or the name an ATTACH gave a file. See D325"},
 			{Name: "name"},
 			{
 				Name: "type",
@@ -139,9 +138,9 @@ func registerRelations() {
 			{Name: "comment", Desc: "always absent: SQLite records no comment on anything"},
 			{
 				Name: "persistence",
-				Desc: "permanent for a table, because this query reads the main database and a temporary table is in the temp one. Absent for a view",
+				Desc: "temporary for a table in the temp schema and permanent for every other. Absent for a view",
 			},
-			{Name: "definition", Desc: "the CREATE TABLE statement as written, absent for a view"},
+			{Name: "definition", Desc: "the CREATE TABLE statement as written. Absent for a view and for a table in an attached database, whose text no statement can name"},
 		},
 		Params: append(schemaNameSystem("table"), dbmeta.TypesParam()),
 		Scan: func(rows *sql.Rows) (dbmeta.Table, error) {
@@ -158,8 +157,8 @@ func registerRelations() {
 	dbmeta.Columns.Register(dbmeta.SQLite3, &dbmeta.Binding[dbmeta.Column]{
 		Stmt: dbmeta.Stmt{
 			always(`SELECT '' AS "catalog"`),
-			always(`, ` + mainSchema),
-			always(`, m.name AS "table"`),
+			always(`, t.schema AS "schema"`),
+			always(`, t.name AS "table"`),
 			always(`, c.name AS "name"`),
 			always(`, c.cid + 1 AS "ordinal"`),
 			// A declared type is optional in SQLite and an empty string means
@@ -176,7 +175,7 @@ func registerRelations() {
 			// key of a WITHOUT ROWID table. The first column of such a key has a pk
 			// of 1 too, so the absence of that index is what makes the alias. See D315.
 			always(`, CASE WHEN c.pk = 1 AND UPPER(c."type") = 'INTEGER'` +
-				` AND NOT EXISTS (SELECT 1 FROM pragma_index_list(m.name) il WHERE il.origin = 'pk')` +
+				` AND NOT EXISTS (SELECT 1 FROM pragma_index_list(t.name, t.schema) il WHERE il.origin = 'pk')` +
 				` THEN 'rowid' ELSE NULL END AS "identity"`),
 			// hidden is 2 for a virtual generated column and 3 for a stored
 			// one. 1 is a hidden column of a virtual table, which is not
@@ -185,13 +184,13 @@ func registerRelations() {
 				` ELSE NULL END AS "generated"`),
 			always(`, NULL AS "comment"`),
 			always(`, NULL AS "collation"`),
-			always(`FROM sqlite_schema m JOIN pragma_table_xinfo(m.name) c`),
-			always(`WHERE m.type IN ('table', 'view')`),
-			notSystem("m.name"),
-			always(`AND (@schema = '' OR 'main' LIKE @schema)`),
-			always(`AND (@parent = '' OR m.name LIKE @parent)`),
+			always(listed + ` JOIN pragma_table_xinfo(t.name, t.schema) c`),
+			always(`WHERE ` + notCatalog),
+			notSystem("t.name"),
+			always(inSchema("t.schema")),
+			always(`AND (@parent = '' OR t.name LIKE @parent)`),
 			always(`AND (@name = '' OR c.name LIKE @name)`),
-			always(`ORDER BY m.name, c.cid`),
+			always(`ORDER BY t.schema, t.name, c.cid`),
 		},
 		Fields: []dbmeta.Field{
 			{Name: "catalog"}, {Name: "schema"}, {Name: "table"}, {Name: "name"},
@@ -228,8 +227,8 @@ func registerRelations() {
 	dbmeta.Indexes.Register(dbmeta.SQLite3, &dbmeta.Binding[dbmeta.Index]{
 		Stmt: dbmeta.Stmt{
 			always(`SELECT '' AS "catalog"`),
-			always(`, ` + mainSchema),
-			always(`, m.name AS "table"`),
+			always(`, t.schema AS "schema"`),
+			always(`, t.name AS "table"`),
 			always(`, i.name AS "name"`),
 			dbmeta.Choice{
 				{Query: `, ` + indexType + ` AS "type"`},
@@ -241,13 +240,13 @@ func registerRelations() {
 			always(`, i."unique" = 1 AS "unique"`),
 			always(`, i.origin = 'pk' AS "primary"`),
 			always(`, NULL AS "comment"`),
-			always(`, 'permanent' AS "persistence"`),
+			always(`, ` + persistence + ` AS "persistence"`),
 			always(`, ` + indexPredicate + ` AS "predicate"`),
 			// The primary key index of a WITHOUT ROWID table is the table. Its
 			// entries carry no rowid, and the entries of every other index
 			// end with one, so the pragma says which is which for one index
 			// at a cost that follows the index.
-			always(`, i.origin = 'pk' AND NOT EXISTS (SELECT 1 FROM pragma_index_xinfo(i.name) x` +
+			always(`, i.origin = 'pk' AND NOT EXISTS (SELECT 1 FROM pragma_index_xinfo(i.name, t.schema) x` +
 				` WHERE x.cid = -1) AS "clustered"`),
 			always(`, s.sql AS "definition"`),
 			dbmeta.Choice{
@@ -256,14 +255,14 @@ func registerRelations() {
 					` THEN 'diskann' ELSE 'btree' END AS "using"`},
 			},
 			always(`, CASE i.origin WHEN 'pk' THEN 'p' WHEN 'u' THEN 'u' END AS "constraint_type"`),
-			always(`FROM sqlite_schema m JOIN pragma_index_list(m.name) i`),
-			always(`LEFT JOIN sqlite_schema s ON s.type = 'index' AND s.name = i.name`),
-			always(`WHERE m.type = 'table'`),
-			notSystem("m.name"),
-			always(`AND (@schema = '' OR 'main' LIKE @schema)`),
-			always(`AND (@parent = '' OR m.name LIKE @parent)`),
+			always(listed + ` JOIN pragma_index_list(t.name, t.schema) i`),
+			always(`LEFT JOIN ` + schemaText + ` s ON s.type = 'index' AND s.sch = t.schema AND s.name = i.name`),
+			always(`WHERE t.type <> 'view' AND ` + notCatalog),
+			notSystem("t.name"),
+			always(inSchema("t.schema")),
+			always(`AND (@parent = '' OR t.name LIKE @parent)`),
 			always(`AND (@name = '' OR i.name LIKE @name)`),
-			always(`ORDER BY m.name, i.name`),
+			always(`ORDER BY t.schema, t.name, i.name`),
 		},
 		Fields: []dbmeta.Field{
 			{Name: "catalog"}, {Name: "schema"}, {Name: "table"}, {Name: "name"},
@@ -273,10 +272,10 @@ func registerRelations() {
 			},
 			{Name: "unique"}, {Name: "primary"},
 			{Name: "comment", Desc: "always absent"},
-			{Name: "persistence", Desc: "always permanent: this query reads the main database"},
+			{Name: "persistence", Desc: "temporary for an index in the temp schema and permanent for every other"},
 			{
 				Name: "predicate",
-				Desc: "the text after WHERE in the CREATE INDEX statement of a partial index, as written, and absent for an index that covers every row",
+				Desc: "the text after WHERE in the CREATE INDEX statement of a partial index, as written. Absent for an index that covers every row and for an index in an attached database",
 			},
 			{
 				Name: "clustered",
@@ -284,7 +283,7 @@ func registerRelations() {
 			},
 			{
 				Name: "definition",
-				Desc: "the CREATE INDEX statement as written. Absent for an index SQLite made for a PRIMARY KEY or UNIQUE clause, which has no statement",
+				Desc: "the CREATE INDEX statement as written. Absent for an index SQLite made for a PRIMARY KEY or UNIQUE clause, which has no statement, and for an index in an attached database",
 			},
 			{Name: "using", Desc: "always btree, and on libSQL diskann for a vector index"},
 			{
@@ -308,25 +307,28 @@ func registerRelations() {
 	// also carries the collation and the direction and index_info does not.
 	dbmeta.IndexColumns.Register(dbmeta.SQLite3, &dbmeta.Binding[dbmeta.IndexColumn]{
 		Stmt: dbmeta.Stmt{
-			always(`SELECT ` + mainSchema),
-			always(`, m.tbl_name AS "table"`),
-			always(`, m.name AS "index"`),
+			always(`SELECT t.schema AS "schema"`),
+			always(`, t.name AS "table"`),
+			always(`, i.name AS "index"`),
 			// cid is -1 for the rowid and -2 for an expression, and the name
 			// is NULL for both.
 			always(`, x.name AS "name"`),
 			always(`, x.seqno + 1 AS "ordinal"`),
 			always(`, CASE WHEN x.cid = -2 THEN 'expression' ELSE NULL END AS "expression"`),
 			always(`, x.desc = 1 AS "descending"`),
-			always(`FROM sqlite_schema m JOIN pragma_index_xinfo(m.name) x`),
-			always(`WHERE m.type = 'index'`),
+			// CROSS JOIN fixes the order. SQLite 3.45, which libSQL runs, plans the
+			// three way join of pragmas so that the last one returns no row.
+			always(listed + ` CROSS JOIN pragma_index_list(t.name, t.schema) i`),
+			always(`CROSS JOIN pragma_index_xinfo(i.name, t.schema) x`),
+			always(`WHERE t.type <> 'view' AND ` + notCatalog),
 			// key = 0 is a column the index carries to reach the row, not a
 			// column the index is on
 			always(`AND x.key = 1`),
-			notSystem("m.tbl_name"),
-			always(`AND (@schema = '' OR 'main' LIKE @schema)`),
-			always(`AND (@parent = '' OR m.tbl_name LIKE @parent)`),
-			always(`AND (@name = '' OR m.name LIKE @name)`),
-			always(`ORDER BY m.name, x.seqno`),
+			notSystem("t.name"),
+			always(inSchema("t.schema")),
+			always(`AND (@parent = '' OR t.name LIKE @parent)`),
+			always(`AND (@name = '' OR i.name LIKE @name)`),
+			always(`ORDER BY t.schema, i.name, x.seqno`),
 		},
 		Fields: []dbmeta.Field{
 			{Name: "schema"}, {Name: "table"}, {Name: "index"},
@@ -353,19 +355,19 @@ func registerRelations() {
 	// so the definition is the DDL and there is no separate event or timing.
 	dbmeta.Triggers.Register(dbmeta.SQLite3, &dbmeta.Binding[dbmeta.Trigger]{
 		Stmt: dbmeta.Stmt{
-			always(`SELECT ` + mainSchema),
+			always(`SELECT m.sch AS "schema"`),
 			always(`, m.tbl_name AS "table"`),
 			always(`, m.name AS "name"`),
 			always(`, 'enabled' AS "enabled"`),
 			always(`, m.sql AS "definition"`),
 			always(`, NULL AS "comment"`),
-			always(`FROM sqlite_schema m`),
+			always(`FROM ` + schemaText + ` m`),
 			always(`WHERE m.type = 'trigger'`),
 			notSystem("m.tbl_name"),
-			always(`AND (@schema = '' OR 'main' LIKE @schema)`),
+			always(inSchema("m.sch")),
 			always(`AND (@parent = '' OR m.tbl_name LIKE @parent)`),
 			always(`AND (@name = '' OR m.name LIKE @name)`),
-			always(`ORDER BY m.tbl_name, m.name`),
+			always(`ORDER BY m.sch, m.tbl_name, m.name`),
 		},
 		Fields: []dbmeta.Field{
 			{Name: "schema"}, {Name: "table"}, {Name: "name"},
@@ -373,7 +375,7 @@ func registerRelations() {
 				Name: "enabled",
 				Desc: "always enabled: SQLite cannot disable one trigger, only every trigger at once",
 			},
-			{Name: "definition", Desc: "the CREATE TRIGGER statement as written"},
+			{Name: "definition", Desc: "the CREATE TRIGGER statement as written. No trigger of an attached database is listed, because only sqlite_schema holds one"},
 			{Name: "comment", Desc: "always absent"},
 		},
 		Params: schemaParentName("trigger"),
@@ -399,36 +401,36 @@ func registerConstraints() {
 	dbmeta.Constraints.Register(dbmeta.SQLite3, &dbmeta.Binding[dbmeta.Constraint]{
 		Stmt: dbmeta.Stmt{
 			// the primary key, named the way SQLite names its index
-			always(`SELECT ` + mainSchema),
-			always(`, m.name AS "table"`),
-			always(`, 'pk_' || m.name AS "name"`),
+			always(`SELECT t.schema AS "schema"`),
+			always(`, t.name AS "table"`),
+			always(`, 'pk_' || t.name AS "name"`),
 			always(`, 'primary key' AS "type"`),
 			always(`, 'PRIMARY KEY (' || (SELECT GROUP_CONCAT(x.name, ', ') FROM` +
-				` (SELECT k.name FROM pragma_table_xinfo(m.name) k WHERE k.pk > 0 ORDER BY k.pk) x)` +
+				` (SELECT k.name FROM pragma_table_xinfo(t.name, t.schema) k WHERE k.pk > 0 ORDER BY k.pk) x)` +
 				` || ')' AS "definition"`),
 			always(`, FALSE AS "deferrable"`),
 			always(`, FALSE AS "deferred"`),
 			always(`, NULL AS "comment"`),
-			always(`FROM sqlite_schema m JOIN pragma_table_xinfo(m.name) c`),
-			always(`WHERE m.type = 'table' AND c.pk > 0`),
-			notSystem("m.name"),
-			always(`AND (@schema = '' OR 'main' LIKE @schema)`),
-			always(`AND (@parent = '' OR m.name LIKE @parent)`),
-			always(`AND (@name = '' OR ('pk_' || m.name) LIKE @name)`),
-			always(`GROUP BY m.name`),
+			always(listed + ` JOIN pragma_table_xinfo(t.name, t.schema) c`),
+			always(`WHERE t.type <> 'view' AND c.pk > 0 AND ` + notCatalog),
+			notSystem("t.name"),
+			always(inSchema("t.schema")),
+			always(`AND (@parent = '' OR t.name LIKE @parent)`),
+			always(`AND (@name = '' OR ('pk_' || t.name) LIKE @name)`),
+			always(`GROUP BY t.schema, t.name`),
 
 			// every unique index, whether SQLite made it for a UNIQUE clause
 			// or someone created it
 			always(`UNION ALL`),
-			always(`SELECT 'main', m.name, i.name, 'unique'`),
+			always(`SELECT t.schema, t.name, i.name, 'unique'`),
 			always(`, 'UNIQUE (' || (SELECT GROUP_CONCAT(x.name, ', ') FROM` +
-				` (SELECT k.name FROM pragma_index_xinfo(i.name) k WHERE k.key = 1 ORDER BY k.seqno) x) || ')'`),
+				` (SELECT k.name FROM pragma_index_xinfo(i.name, t.schema) k WHERE k.key = 1 ORDER BY k.seqno) x) || ')'`),
 			always(`, FALSE, FALSE, NULL`),
-			always(`FROM sqlite_schema m JOIN pragma_index_list(m.name) i`),
-			always(`WHERE m.type = 'table' AND i."unique" = 1 AND i.origin <> 'pk'`),
-			notSystem("m.name"),
-			always(`AND (@schema = '' OR 'main' LIKE @schema)`),
-			always(`AND (@parent = '' OR m.name LIKE @parent)`),
+			always(listed + ` JOIN pragma_index_list(t.name, t.schema) i`),
+			always(`WHERE t.type <> 'view' AND i."unique" = 1 AND i.origin <> 'pk' AND ` + notCatalog),
+			notSystem("t.name"),
+			always(inSchema("t.schema")),
+			always(`AND (@parent = '' OR t.name LIKE @parent)`),
 			always(`AND (@name = '' OR i.name LIKE @name)`),
 
 			// every foreign key. SQLite does not name one, so the name is
@@ -439,22 +441,22 @@ func registerConstraints() {
 			// key that names no columns references the primary key, and
 			// its definition names none, as it was written.
 			always(`UNION ALL`),
-			always(`SELECT 'main', m.name, 'fk_' || m.name || '_' || f.id, 'foreign key'`),
+			always(`SELECT t.schema, t.name, 'fk_' || t.name || '_' || f.id, 'foreign key'`),
 			always(`, 'FOREIGN KEY (' || (SELECT GROUP_CONCAT(x."from", ', ') FROM` +
-				` (SELECT k."from" FROM pragma_foreign_key_list(m.name) k WHERE k.id = f.id ORDER BY k.seq) x)` +
+				` (SELECT k."from" FROM pragma_foreign_key_list(t.name, t.schema) k WHERE k.id = f.id ORDER BY k.seq) x)` +
 				` || ') REFERENCES ' || f."table"` +
 				` || COALESCE('(' || (SELECT GROUP_CONCAT(x."to", ', ') FROM` +
-				` (SELECT k."to" FROM pragma_foreign_key_list(m.name) k WHERE k.id = f.id ORDER BY k.seq) x) || ')', '')` +
+				` (SELECT k."to" FROM pragma_foreign_key_list(t.name, t.schema) k WHERE k.id = f.id ORDER BY k.seq) x) || ')', '')` +
 				` || CASE WHEN f.on_update <> 'NO ACTION' THEN ' ON UPDATE ' || f.on_update ELSE '' END` +
 				` || CASE WHEN f.on_delete <> 'NO ACTION' THEN ' ON DELETE ' || f.on_delete ELSE '' END`),
 			always(`, FALSE, FALSE, NULL`),
-			always(`FROM sqlite_schema m JOIN pragma_foreign_key_list(m.name) f`),
-			always(`WHERE m.type = 'table' AND f.seq = 0`),
-			notSystem("m.name"),
-			always(`AND (@schema = '' OR 'main' LIKE @schema)`),
-			always(`AND (@parent = '' OR m.name LIKE @parent)`),
-			always(`AND (@name = '' OR ('fk_' || m.name || '_' || f.id) LIKE @name)`),
-			always(`ORDER BY 2, 4, 3`),
+			always(listed + ` JOIN pragma_foreign_key_list(t.name, t.schema) f`),
+			always(`WHERE t.type <> 'view' AND f.seq = 0 AND ` + notCatalog),
+			notSystem("t.name"),
+			always(inSchema("t.schema")),
+			always(`AND (@parent = '' OR t.name LIKE @parent)`),
+			always(`AND (@name = '' OR ('fk_' || t.name || '_' || f.id) LIKE @name)`),
+			always(`ORDER BY 1, 2, 4, 3`),
 		},
 		Fields: []dbmeta.Field{
 			{Name: "schema"}, {Name: "table"},

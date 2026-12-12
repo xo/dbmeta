@@ -1,7 +1,9 @@
 package oracle
 
 import (
+	"database/sql"
 	"strings"
+	"unicode"
 
 	"github.com/xo/dbmeta/dump"
 )
@@ -171,3 +173,22 @@ func joinText(parts []string) string {
 
 // quote quotes a name, as the catalog keeps it.
 func quote(name string) string { return `"` + strings.ReplaceAll(name, `"`, `""`) + `"` }
+
+// trimDefault scans the text of a DEFAULT into p without the white space that
+// Oracle writes after it, such as the space in `2000 `. Oracle keeps the text
+// of a default as it was written, and adds the trailing space itself. The
+// leading characters and anything inside quotes stay. See D321.
+func trimDefault(p *sql.Null[string]) sql.Scanner {
+	return defaultScanner{p}
+}
+
+type defaultScanner struct{ p *sql.Null[string] }
+
+// Scan satisfies sql.Scanner.
+func (d defaultScanner) Scan(v any) error {
+	if err := d.p.Scan(v); err != nil {
+		return err
+	}
+	d.p.V = strings.TrimRightFunc(d.p.V, unicode.IsSpace)
+	return nil
+}

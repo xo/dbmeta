@@ -352,8 +352,11 @@ func registerIndexes() {
 			always(`, i.INDEX_NAME AS "name"`),
 			always(`, LOWER(i.INDEX_TYPE) AS "type"`),
 			// A primary key index has a type such as CPBTREE and carries the key in
-			// CONSTRAINT, so the type alone misses it. See D318.
-			always(`, CASE WHEN i.INDEX_TYPE LIKE '%UNIQUE%' OR i.CONSTRAINT = 'PRIMARY KEY'` +
+			// CONSTRAINT, so the type alone misses it. A unique constraint has the
+			// type INVERTED VALUE and says UNIQUE or NOT NULL UNIQUE there. See D318
+			// and D324.
+			always(`, CASE WHEN i.INDEX_TYPE LIKE '%UNIQUE%'` +
+				` OR i.CONSTRAINT IN ('PRIMARY KEY', 'UNIQUE', 'NOT NULL UNIQUE')` +
 				` THEN TRUE ELSE FALSE END AS "unique"`),
 			always(`, CASE WHEN i.CONSTRAINT = 'PRIMARY KEY' THEN TRUE ELSE FALSE END AS "primary"`),
 			always(`, CAST(NULL AS NVARCHAR(1)) AS "comment"`),

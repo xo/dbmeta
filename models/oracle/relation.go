@@ -122,10 +122,24 @@ func childParams(parent, kind string) []dbmeta.Param {
 
 // declaredType writes the SQL that gives the declared type of a column or of an
 // attribute of a type, from the columns that the dictionary keeps its parts in.
-func declaredType(name, owner, charLength, dataLength, precision, scale, charUsed string) string {
+// A type of SYS is one of Oracle, and so is a type that a public synonym
+// reaches. PUBLIC owns no type, so neither shows its owner. See D321.
+//
+// vectorInfo is the SQL for the VECTOR_INFO column of 23ai, which holds the
+// dimension count, the format and the storage of a vector column. Oracle writes
+// them as VECTOR(3,FLOAT32,DENSE), and this writes VECTOR(3, FLOAT32) as the
+// DDL does. A sparse vector keeps its word. Pass NULL where the source has no
+// such column. See D322.
+func declaredType(name, owner, charLength, dataLength, precision, scale, charUsed, vectorInfo string) string {
+	vector := ``
+	if vectorInfo != `NULL` {
+		vector = ` WHEN ` + name + ` = 'VECTOR' AND ` + vectorInfo + ` IS NOT NULL` +
+			`  THEN REPLACE(REPLACE(` + vectorInfo + `, ',DENSE', ''), ',', ', ')`
+	}
 	return `CASE` +
-		` WHEN ` + owner + ` IS NOT NULL AND ` + owner + ` <> 'SYS'` +
+		` WHEN ` + owner + ` IS NOT NULL AND ` + owner + ` NOT IN ('SYS', 'PUBLIC')` +
 		`  THEN '"' || ` + owner + ` || '"."' || ` + name + ` || '"'` +
+		vector +
 		` WHEN ` + name + ` IN ('VARCHAR2', 'NVARCHAR2', 'CHAR', 'NCHAR')` +
 		`  THEN ` + name + ` || '(' || ` + charLength + ` ||` +
 		`   CASE WHEN ` + charUsed + ` = 'C' AND ` + name + ` IN ('VARCHAR2', 'CHAR') THEN ' CHAR' END || ')'` +
@@ -292,8 +306,14 @@ func registerColumns() {
 			// one, and the view is read for those columns alone.
 			always(`, CASE WHEN c.data_type_owner IS NOT NULL AND EXISTS (SELECT 1 FROM all_refs rf`),
 			always(`    WHERE rf.owner = c.owner AND rf.table_name = c.table_name AND rf.column_name = c.column_name)`),
-			always(`    THEN 'REF ' ELSE '' END || ` + declaredType("c.data_type", "c.data_type_owner", "c.char_length",
-				"c.data_length", "c.data_precision", "c.data_scale", "c.char_used") + ` AS "data_type"`),
+			// A vector column keeps its dimensions and format in VECTOR_INFO, which
+			// arrived in 23ai. An older release has no such column. See D322.
+			dbmeta.Choice{
+				{Query: `    THEN 'REF ' ELSE '' END || ` + declaredType("c.data_type", "c.data_type_owner", "c.char_length",
+					"c.data_length", "c.data_precision", "c.data_scale", "c.char_used", "NULL") + ` AS "data_type"`},
+				{Min: v23, Query: `    THEN 'REF ' ELSE '' END || ` + declaredType("c.data_type", "c.data_type_owner", "c.char_length",
+					"c.data_length", "c.data_precision", "c.data_scale", "c.char_used", "c.vector_info") + ` AS "data_type"`},
+			},
 			// Oracle records nullability as a Y or an N rather than a
 			// boolean, because it had no boolean type until 23ai.
 			always(`, CASE c.nullable WHEN 'Y' THEN 1 ELSE 0 END AS "nullable"`),
@@ -383,7 +403,7 @@ func registerColumns() {
 		Scan: func(rows *sql.Rows) (dbmeta.Column, error) {
 			var v dbmeta.Column
 			err := rows.Scan(&v.Catalog, &v.Schema, &v.Table, &v.Name, &v.Ordinal,
-				&v.DataType, &v.Nullable, &v.Default, &v.PrimaryKey,
+				&v.DataType, &v.Nullable, trimDefault(&v.Default), &v.PrimaryKey,
 				&v.Identity, &v.Generated, &v.Comment, &v.Collation, &v.Invisible, &v.NestedStorage)
 			return v, err
 		},

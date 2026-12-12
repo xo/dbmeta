@@ -158,7 +158,7 @@ func registerRoutines() {
 			Scan: func(rows *sql.Rows) (dbmeta.RoutineParameter, error) {
 				var v dbmeta.RoutineParameter
 				err := rows.Scan(&v.Catalog, &v.Schema, &v.Routine, &v.RoutineID,
-					&v.Name, &v.Ordinal, &v.Mode, &v.DataType, &v.Default)
+					&v.Name, &v.Ordinal, &v.Mode, &v.DataType, trimDefault(&v.Default))
 				return v, err
 			},
 		})
@@ -258,7 +258,7 @@ func registerRoutines() {
 		Scan: func(rows *sql.Rows) (dbmeta.Domain, error) {
 			var v dbmeta.Domain
 			err := rows.Scan(&v.Catalog, &v.Schema, &v.Name, dbmeta.NullAsEmpty(&v.DataType), dbmeta.NullAsEmpty(&v.Collation),
-				&v.Nullable, &v.Default, dbmeta.NullAsEmpty(&v.Constraints), &v.Access, &v.Comment)
+				&v.Nullable, trimDefault(&v.Default), dbmeta.NullAsEmpty(&v.Constraints), &v.Access, &v.Comment)
 			return v, err
 		},
 	})
@@ -347,7 +347,7 @@ func registerTypeAttributes() {
 			always(`, a.attr_name AS "name"`),
 			always(`, a.attr_no AS "ordinal"`),
 			always(`, ` + declaredType("a.attr_type_name", "a.attr_type_owner", "a.length", "a.length",
-				"a.precision", "a.scale", "a.char_used") + ` AS "data_type"`),
+				"a.precision", "a.scale", "a.char_used", "NULL") + ` AS "data_type"`),
 			always(`, 1 AS "nullable"`),
 			always(`FROM all_type_attrs a`),
 			notSystem("WHERE", "a.owner"),

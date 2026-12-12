@@ -106,6 +106,18 @@ func TypeFor(source, target dbmeta.Dialect, t Type) (Rendering, error) {
 	return RenderType(target, t)
 }
 
+// UnboundedDecimal renders a decimal of unknown precision as the floating point
+// type of a target, at the Lossy level. SQLite stores such a number as a real,
+// and another source can declare no precision at all, so no exact decimal fits
+// it. A target with no floating point type must not call this function.
+func UnboundedDecimal(float string) Rendering {
+	return Rendering{
+		SQL:   float,
+		Level: Lossy,
+		Note:  "the decimal has no declared precision, so it is written as " + float + ", which is not exact",
+	}
+}
+
 // describe names a type in an error, from the text that was read when there is
 // one.
 func describe(t Type) string {

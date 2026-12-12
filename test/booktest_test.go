@@ -2,6 +2,7 @@ package test
 
 import (
 	"database/sql"
+	"slices"
 	"strings"
 	"testing"
 
@@ -25,6 +26,15 @@ type booktestServer struct {
 	foreignKey string
 	// routine is the name of the routine, and empty where the product has none.
 	routine string
+	// tableFunction is the name of a function that returns rows, and empty
+	// where the file has none.
+	tableFunction string
+	// tableParams is what the parameters of tableFunction must read, each as
+	// name and mode, and empty where the test does not check them.
+	tableParams []string
+	// shared says that the database holds other things too, so the test reads
+	// only the tables of the fixture. Firebird has no schema (D324).
+	shared bool
 }
 
 // identityKind is a generated key that [dbmeta.Column.Identity] reports.
@@ -52,6 +62,9 @@ func booktestServers() map[string]booktestServer {
 			generated:  identityKind,
 			foreignKey: "books_author_id_fkey",
 			routine:    "say_hello",
+			// An inline table function, which dbtpl reads with SELECT * FROM f(1). See D323.
+			tableFunction: "books_by_author",
+			tableParams:   []string{"@author_id in"},
 		},
 		"mysql": {
 			dialect:    dbmeta.MySQL,
@@ -64,6 +77,24 @@ func booktestServers() map[string]booktestServer {
 		"oracle": {
 			dialect:    dbmeta.Oracle,
 			open:       openOracle,
+			schema:     "BOOKTEST",
+			generated:  identityKind,
+			foreignKey: "books_author_id_fkey",
+			routine:    "say_hello",
+			// A pipelined function, which dbtpl reads with SELECT * FROM TABLE(f(1)).
+			tableFunction: "books_by_author",
+		},
+		"firebird": {
+			dialect:    dbmeta.Firebird,
+			open:       openFirebird,
+			generated:  identityKind,
+			foreignKey: "books_author_id_fkey",
+			routine:    "say_hello",
+			shared:     true,
+		},
+		"hana": {
+			dialect:    dbmeta.HANA,
+			open:       openHANA,
 			schema:     "BOOKTEST",
 			generated:  identityKind,
 			foreignKey: "books_author_id_fkey",
@@ -109,8 +140,13 @@ func TestBooktestFixture(t *testing.T) {
 				if err != nil {
 					t.Skipf("no booktest fixture, run dbrun fixture booktest: %v", err)
 				}
-				if v.Type == "table" {
-					tables[strings.ToLower(v.Name)] = v.Name
+				name := strings.ToLower(v.Name)
+				if srv.shared && name != "authors" && name != "books" {
+					continue
+				}
+				// SAP HANA says row table or column table.
+				if strings.HasSuffix(v.Type, "table") {
+					tables[name] = v.Name
 				}
 			}
 			if len(tables) == 0 {
@@ -168,14 +204,17 @@ func TestBooktestFixture(t *testing.T) {
 			}
 			for key, want := range map[string]string{"books.year": "2000", "books.available": "", "authors.name": "''", "books.title": "''", "books.isbn": "''"} {
 				c := columns[key]
-				if !c.Default.Valid {
+				// MySQL and SAP HANA give the text of a string default with no quotes
+				// (D276).
+				unquoted := want == "''" && (c.DefaultIsLiteral.V || srv.dialect == dbmeta.HANA)
+				switch {
+				case !c.Default.Valid:
 					t.Errorf("%s has no default", key)
-				} else if c.DefaultIsLiteral.V && want == "''" {
-					// MySQL gives the text of a string default with no quotes (D276).
+				case unquoted:
 					if c.Default.V != "" {
 						t.Errorf("%s has the default %q, and the fixture sets an empty string", key, c.Default.V)
 					}
-				} else if !strings.Contains(c.Default.V, want) {
+				case !strings.Contains(c.Default.V, want):
 					t.Errorf("%s has the default %q, and the fixture sets %q", key, c.Default.V, want)
 				}
 			}
@@ -217,6 +256,9 @@ func TestBooktestFixture(t *testing.T) {
 				if err != nil {
 					t.Fatalf("reading the constraints: %v", err)
 				}
+				if srv.shared && !strings.EqualFold(c.Table, "authors") && !strings.EqualFold(c.Table, "books") {
+					continue
+				}
 				names[strings.ToLower(c.Name)] = true
 				if strings.HasPrefix(strings.ToLower(c.Type), "foreign") {
 					foreign++
@@ -241,6 +283,7 @@ func TestBooktestFixture(t *testing.T) {
 			}
 
 			var found bool
+			var tableFunction dbmeta.Function
 			for f, err := range dbmeta.Functions.All(ctx, m, db, dbmeta.Args{Schema: srv.schema}.Map()) {
 				if err != nil {
 					t.Fatalf("reading the routines: %v", err)
@@ -248,9 +291,33 @@ func TestBooktestFixture(t *testing.T) {
 				if srv.routine != "" && strings.EqualFold(f.Name, srv.routine) {
 					found = true
 				}
+				if srv.tableFunction != "" && strings.EqualFold(f.Name, srv.tableFunction) {
+					tableFunction = f
+				}
 			}
 			if srv.routine != "" && !found {
 				t.Errorf("dbmeta does not list the routine %s", srv.routine)
+			}
+			if srv.tableFunction != "" && tableFunction.Name == "" {
+				t.Errorf("dbmeta does not list the table function %s", srv.tableFunction)
+			}
+			if len(srv.tableParams) > 0 && tableFunction.Name != "" {
+				if tableFunction.Kind != "func" {
+					t.Errorf("%s has the kind %q, and a table function is a func", srv.tableFunction, tableFunction.Kind)
+				}
+				var params []string
+				args := dbmeta.Args{Schema: srv.schema, Parent: tableFunction.Name}.Map()
+				for p, err := range dbmeta.RoutineParameters.All(ctx, m, db, args) {
+					if err != nil {
+						t.Fatalf("reading the parameters of %s: %v", srv.tableFunction, err)
+					}
+					if p.RoutineID.V == tableFunction.ID.V {
+						params = append(params, p.Name.V+" "+p.Mode)
+					}
+				}
+				if !slices.Equal(params, srv.tableParams) {
+					t.Errorf("%s has the parameters %v, and the fixture gives it %v", srv.tableFunction, params, srv.tableParams)
+				}
 			}
 		})
 	}
@@ -265,6 +332,9 @@ func booktestFrom(srv booktestServer, table string) string {
 	case dbmeta.SQLServer:
 		return "[" + srv.schema + "].[" + table + "]"
 	case dbmeta.SQLite3, dbmeta.DuckDB:
+		return `"` + table + `"`
+	}
+	if srv.schema == "" {
 		return `"` + table + `"`
 	}
 	return `"` + srv.schema + `"."` + table + `"`

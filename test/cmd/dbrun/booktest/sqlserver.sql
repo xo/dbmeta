@@ -1,6 +1,8 @@
 -- Booktest for SQL Server, from sqlserver_schema.sql of the dbtpl example
 -- _examples/booktest/sql in https://github.com/xo/dbtpl, commit f94a43e969097fa.
--- dbmeta changes: none. The file is the original.
+-- dbmeta changes: the function books_by_author at the end, which is not in the
+-- original. dbtpl calls a table function as SELECT * FROM f(args), and no other
+-- fixture has one on SQL Server (D323).
 -- The tables are empty, because the program of the example inserts its own rows.
 
 CREATE TABLE authors (
@@ -27,3 +29,6 @@ CREATE PROCEDURE say_hello @name NVARCHAR(255), @result NVARCHAR(255) OUTPUT AS
 BEGIN
   SELECT @result = CONCAT('hello ', @name)\;
 END;
+
+CREATE FUNCTION books_by_author(@author_id INT) RETURNS TABLE AS
+RETURN (SELECT book_id, title FROM books WHERE author_id = @author_id);

@@ -766,3 +766,275 @@ func TestSQLiteDescribeFields(t *testing.T) {
 		}
 	})
 }
+
+// TestSQLiteTempAndAttached checks that the kinds read the temp schema and an
+// attached database when the caller names one, and read only main when the
+// caller names none. See D325.
+//
+// A temporary object and an attachment belong to one connection, so the test
+// holds one.
+func TestSQLiteTempAndAttached(t *testing.T) {
+	eachSQLite(t, func(t *testing.T, db *sql.DB, m *dbmeta.Meta) {
+		ctx := t.Context()
+		conn, err := db.Conn(ctx)
+		if err != nil {
+			t.Fatalf("taking a connection: %v", err)
+		}
+		defer conn.Close()
+
+		// Without a schema every kind answers main and nothing else. This holds
+		// on every server, including the ones that refuse the statements below.
+		onlyMain(ctx, t, m, conn)
+		if strings.HasSuffix(t.Name(), "/rqlite") || strings.HasSuffix(t.Name(), "/libsql") {
+			t.Skip("rqlite refuses ATTACH and runs each statement on its own connection, and libSQL refuses TEMP and ATTACH. See D326")
+		}
+		for _, stmt := range []string{
+			`CREATE TEMP TABLE scratch (id INTEGER PRIMARY KEY, label TEXT UNIQUE)`,
+			`CREATE TEMP VIEW scratch_view AS SELECT id FROM scratch`,
+			`CREATE TEMP TRIGGER scratch_trigger AFTER INSERT ON scratch BEGIN SELECT 1; END`,
+			`ATTACH DATABASE ':memory:' AS extra`,
+			`CREATE TABLE extra.parts (part_id INTEGER PRIMARY KEY, name TEXT NOT NULL)`,
+			`CREATE TABLE extra.bolts (bolt_id INTEGER PRIMARY KEY, part_id INTEGER REFERENCES parts (part_id))`,
+			`CREATE INDEX extra.parts_name ON parts (name)`,
+			`CREATE VIEW extra.parts_view AS SELECT name FROM parts`,
+		} {
+			if _, err := conn.ExecContext(ctx, stmt); err != nil {
+				t.Fatalf("running %s: %v", stmt, err)
+			}
+		}
+		t.Cleanup(func() { _, _ = conn.ExecContext(context.Background(), `DETACH DATABASE extra`) })
+
+		// names reads the schema and the name of every row of a kind.
+		type pair struct{ schema, name string }
+		tables := func(schema string) map[pair]dbmeta.Table {
+			found := make(map[pair]dbmeta.Table)
+			for v, err := range dbmeta.Tables.All(ctx, m, conn, dbmeta.Args{Schema: schema}.Map()) {
+				if err != nil {
+					t.Fatalf("reading tables for %q: %v", schema, err)
+				}
+				found[pair{v.Schema, v.Name}] = v
+			}
+			return found
+		}
+
+		// No schema means main, so a consumer that never asks sees no temporary
+		// object and nothing attached.
+		for key := range tables("") {
+			if key.schema != "main" {
+				t.Errorf("expected only main without a schema, got %v", key)
+			}
+		}
+
+		temp := tables("temp")
+		if got := temp[pair{"temp", "scratch"}]; got.Type != "table" || got.Persistence.V != "temporary" || !got.Definition.Valid {
+			t.Errorf("expected a temporary table with its text, got %+v", got)
+		}
+		if got := temp[pair{"temp", "scratch_view"}]; got.Type != "view" {
+			t.Errorf("expected a temporary view, got %+v", got)
+		}
+		if len(temp) != 2 {
+			t.Errorf("expected two objects in temp, got %v", temp)
+		}
+
+		extra := tables("extra")
+		if got := extra[pair{"extra", "parts"}]; got.Type != "table" || got.Persistence.V != "permanent" || got.Definition.Valid {
+			t.Errorf("expected an attached table with no text, got %+v", got)
+		}
+		if got := extra[pair{"extra", "parts_view"}]; got.Type != "view" {
+			t.Errorf("expected an attached view, got %+v", got)
+		}
+		if len(extra) != 3 {
+			t.Errorf("expected three objects in extra, got %v", extra)
+		}
+
+		every := tables("%")
+		for _, key := range []pair{{"temp", "scratch"}, {"extra", "bolts"}, {"main", "author"}} {
+			if _, ok := every[key]; !ok {
+				t.Errorf("expected %v among every schema, got %v", key, every)
+			}
+		}
+
+		// Columns, with the identity of the rowid, which reads the index list of
+		// the right schema.
+		var rowid int
+		for v, err := range dbmeta.Columns.All(ctx, m, conn, dbmeta.Args{Schema: "%", Parent: "%s"}.Map()) {
+			if err != nil {
+				t.Fatalf("reading columns: %v", err)
+			}
+			if v.Identity.Valid && (v.Schema == "temp" || v.Schema == "extra") {
+				rowid++
+			}
+		}
+		if rowid != 2 {
+			t.Errorf("expected the rowid of scratch and of parts, got %d identities", rowid)
+		}
+		var attached []string
+		for v, err := range dbmeta.Columns.All(ctx, m, conn, dbmeta.Args{Schema: "extra", Parent: "parts"}.Map()) {
+			if err != nil {
+				t.Fatalf("reading columns: %v", err)
+			}
+			attached = append(attached, v.Schema+"."+v.Table+"."+v.Name)
+		}
+		if want := []string{"extra.parts.part_id", "extra.parts.name"}; !slices.Equal(attached, want) {
+			t.Errorf("expected %v, got %v", want, attached)
+		}
+
+		// Indexes and their columns.
+		indexes := make(map[pair]dbmeta.Index)
+		for v, err := range dbmeta.Indexes.All(ctx, m, conn, dbmeta.Args{Schema: "temp"}.Map()) {
+			if err != nil {
+				t.Fatalf("reading indexes: %v", err)
+			}
+			indexes[pair{v.Schema, v.Name}] = v
+		}
+		if len(indexes) != 1 {
+			t.Errorf("expected the one index that UNIQUE made in temp, got %v", indexes)
+		}
+		for _, v := range indexes {
+			if v.Persistence.V != "temporary" || !v.Unique {
+				t.Errorf("expected a unique temporary index, got %+v", v)
+			}
+		}
+		var found bool
+		for v, err := range dbmeta.Indexes.All(ctx, m, conn, dbmeta.Args{Schema: "extra"}.Map()) {
+			if err != nil {
+				t.Fatalf("reading indexes: %v", err)
+			}
+			if v.Name == "parts_name" {
+				found = true
+				if v.Schema != "extra" || v.Table != "parts" || v.Definition.Valid {
+					t.Errorf("expected an attached index with no text, got %+v", v)
+				}
+			}
+		}
+		if !found {
+			t.Error("expected the index parts_name in extra")
+		}
+		found = false
+		for v, err := range dbmeta.IndexColumns.All(ctx, m, conn, dbmeta.Args{Schema: "extra"}.Map()) {
+			if err != nil {
+				t.Fatalf("reading index columns: %v", err)
+			}
+			if v.Index == "parts_name" && v.Name.V == "name" && v.Schema == "extra" {
+				found = true
+			}
+		}
+		if !found {
+			t.Error("expected the column name of parts_name in extra")
+		}
+
+		// Constraints and their columns: a foreign key stays in its schema.
+		found = false
+		for v, err := range dbmeta.Constraints.All(ctx, m, conn, dbmeta.Args{Schema: "extra"}.Map()) {
+			if err != nil {
+				t.Fatalf("reading constraints: %v", err)
+			}
+			if v.Type == "foreign key" && v.Table == "bolts" && v.Schema == "extra" {
+				found = true
+			}
+		}
+		if !found {
+			t.Error("expected the foreign key of bolts in extra")
+		}
+		found = false
+		for v, err := range dbmeta.ConstraintColumns.All(ctx, m, conn, dbmeta.Args{Schema: "extra"}.Map()) {
+			if err != nil {
+				t.Fatalf("reading constraint columns: %v", err)
+			}
+			if v.ForeignTable.V == "parts" {
+				found = true
+				if v.Schema != "extra" || v.ForeignSchema.V != "extra" {
+					t.Errorf("expected the key and its target in extra, got %+v", v)
+				}
+			}
+		}
+		if !found {
+			t.Error("expected the foreign key column of bolts in extra")
+		}
+
+		// Views and triggers. A temporary view has its text and an attached view
+		// has none. Only main and temp have a trigger.
+		views := make(map[pair]dbmeta.View)
+		for v, err := range dbmeta.Views.All(ctx, m, conn, dbmeta.Args{Schema: "%"}.Map()) {
+			if err != nil {
+				t.Fatalf("reading views: %v", err)
+			}
+			views[pair{v.Schema, v.Name}] = v
+		}
+		if got, ok := views[pair{"temp", "scratch_view"}]; !ok || !got.Definition.Valid {
+			t.Errorf("expected the text of the temporary view, got %+v", got)
+		}
+		if got, ok := views[pair{"extra", "parts_view"}]; !ok || got.Definition.Valid {
+			t.Errorf("expected the attached view without text, got %+v", got)
+		}
+		var triggers []string
+		for v, err := range dbmeta.Triggers.All(ctx, m, conn, dbmeta.Args{Schema: "temp"}.Map()) {
+			if err != nil {
+				t.Fatalf("reading triggers: %v", err)
+			}
+			triggers = append(triggers, v.Schema+"."+v.Name)
+		}
+		if want := []string{"temp.scratch_trigger"}; !slices.Equal(triggers, want) {
+			t.Errorf("expected %v, got %v", want, triggers)
+		}
+	})
+}
+
+// onlyMain makes sure that every kind that D325 changed names the schema main
+// and no other when the caller passes no schema.
+func onlyMain(ctx context.Context, t *testing.T, m *dbmeta.Meta, db dbmeta.Queryer) {
+	t.Helper()
+	check := func(kind, schema string) {
+		if schema != "main" {
+			t.Errorf("expected only main without a schema, %s read %q", kind, schema)
+		}
+	}
+	for v, err := range dbmeta.Tables.All(ctx, m, db, nil) {
+		if err != nil {
+			t.Fatalf("reading tables: %v", err)
+		}
+		check("tables", v.Schema)
+	}
+	for v, err := range dbmeta.Columns.All(ctx, m, db, nil) {
+		if err != nil {
+			t.Fatalf("reading columns: %v", err)
+		}
+		check("columns", v.Schema)
+	}
+	for v, err := range dbmeta.Indexes.All(ctx, m, db, nil) {
+		if err != nil {
+			t.Fatalf("reading indexes: %v", err)
+		}
+		check("indexes", v.Schema)
+	}
+	for v, err := range dbmeta.IndexColumns.All(ctx, m, db, nil) {
+		if err != nil {
+			t.Fatalf("reading index columns: %v", err)
+		}
+		check("index columns", v.Schema)
+	}
+	for v, err := range dbmeta.Constraints.All(ctx, m, db, nil) {
+		if err != nil {
+			t.Fatalf("reading constraints: %v", err)
+		}
+		check("constraints", v.Schema)
+	}
+	for v, err := range dbmeta.ConstraintColumns.All(ctx, m, db, nil) {
+		if err != nil {
+			t.Fatalf("reading constraint columns: %v", err)
+		}
+		check("constraint columns", v.Schema)
+	}
+	for v, err := range dbmeta.Views.All(ctx, m, db, nil) {
+		if err != nil {
+			t.Fatalf("reading views: %v", err)
+		}
+		check("views", v.Schema)
+	}
+	for v, err := range dbmeta.Triggers.All(ctx, m, db, nil) {
+		if err != nil {
+			t.Fatalf("reading triggers: %v", err)
+		}
+		check("triggers", v.Schema)
+	}
+}

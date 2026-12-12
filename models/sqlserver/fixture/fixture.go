@@ -247,6 +247,11 @@ AS
 BEGIN
 	RETURN UPPER(@s)
 END`),
+		// An inline table function, which a client calls as SELECT * FROM f(args).
+		at("table function", `CREATE FUNCTION dbmeta_fixture.books_by_author(@author_id int)
+RETURNS TABLE
+AS
+RETURN (SELECT book_id, title FROM dbmeta_fixture.book WHERE author_id = @author_id)`),
 
 		at("trigger", `CREATE TRIGGER dbmeta_fixture.book_touch
 ON dbmeta_fixture.book AFTER UPDATE
@@ -297,6 +302,7 @@ END`),
 		at("drop partition function", `IF EXISTS (SELECT 1 FROM sys.partition_functions WHERE name = 'dbmeta_fixture_pf')
 	DROP PARTITION FUNCTION dbmeta_fixture_pf`),
 		drop("drop trigger", "TRIGGER", "dbmeta_fixture.book_touch"),
+		drop("drop table function", "FUNCTION", "dbmeta_fixture.books_by_author"),
 		drop("drop function", "FUNCTION", "dbmeta_fixture.shout"),
 		drop("drop procedure", "PROCEDURE", "dbmeta_fixture.addup"),
 		drop("drop view", "VIEW", "dbmeta_fixture.recent"),

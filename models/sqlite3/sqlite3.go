@@ -141,15 +141,36 @@ const vectorIndexes = `SELECT v.name FROM sqlite_schema v` +
 	` JOIN sqlite_schema s ON s.type = 'table' AND s.name = v.name || '_shadow'` +
 	` WHERE v.type = 'index' AND v.sql LIKE '%libsql\_vector\_idx%(%' ESCAPE '\'`
 
-// The schema of an object. SQLite calls an attached database a schema and
-// reaches it by name, and sqlite_schema is the one of the main database. A
-// query that reads sqlite_schema therefore reports main, because that is the
-// schema it read.
-const mainSchema = `'main' AS "schema"`
+// listed reads pragma_table_list, which names the tables, views, virtual tables
+// and shadow tables of every schema that the connection has: main, temp and each
+// database that ATTACH added. It is the only way one statement reaches a schema
+// by a name that the statement does not contain, because the per table pragmas
+// take the schema as their second argument. See D325.
+const listed = `FROM pragma_table_list t`
+
+// notCatalog leaves out the row that pragma_table_list adds for the catalog
+// table of each schema. It is not an object that sqlite_schema holds.
+const notCatalog = `t.name NOT IN ('sqlite_schema', 'sqlite_master', 'sqlite_temp_schema', 'sqlite_temp_master')`
+
+// schemaText is the DDL text of every object in main and in temp. A SQLite
+// statement cannot name a schema with a parameter, and the names of the attached
+// databases are not known when the statement is built, so the text of an
+// attached database cannot be read by one statement. Joining on the schema
+// column keeps the rows of main and temp apart. See D325.
+const schemaText = `(SELECT 'main' AS sch, type, name, tbl_name, sql FROM main.sqlite_schema` +
+	` UNION ALL SELECT 'temp', type, name, tbl_name, sql FROM temp.sqlite_schema)`
+
+// inSchema keeps the rows of the schema in col that the caller asked for. An
+// empty pattern means main, which is what every statement answered before D325,
+// so a consumer that never passes a schema sees no temporary object. A pattern
+// is matched with LIKE, so % reads every schema.
+func inSchema(col string) string {
+	return `AND ((@schema = '' AND ` + col + ` = 'main') OR (@schema <> '' AND ` + col + ` LIKE @schema))`
+}
 
 func schemaNameSystem(kind string) []dbmeta.Param {
 	return []dbmeta.Param{
-		{Name: "schema", Desc: "schema name pattern, empty for every schema", Default: ""},
+		{Name: "schema", Desc: "schema name pattern. Empty means main, and % means main, temp and every attached database", Default: ""},
 		{Name: "name", Desc: kind + " name pattern, empty for every " + kind, Default: ""},
 		{Name: "with_system", Desc: "include the objects SQLite keeps for itself", Default: false},
 	}

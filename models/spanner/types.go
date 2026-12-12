@@ -88,7 +88,10 @@ func renderType(t dump.Type) (dump.Rendering, error) {
 		}
 		return exact("FLOAT64")
 	case dump.Decimal:
-		if t.Precision == 0 || t.Scale > 9 || t.Precision-t.Scale > 29 {
+		if t.Precision == 0 {
+			return dump.UnboundedDecimal("FLOAT64"), nil
+		}
+		if t.Scale > 9 || t.Precision-t.Scale > 29 {
 			return dump.Rendering{}, dump.ErrNoEquivalent
 		}
 		return exact("NUMERIC")

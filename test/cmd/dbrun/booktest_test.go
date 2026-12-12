@@ -69,7 +69,7 @@ func TestBooktestFilesNeedOnlyUsql(t *testing.T) {
 // TestBooktestProductsCount holds the products that have the fixture.
 func TestBooktestProductsCount(t *testing.T) {
 	t.Parallel()
-	if got := len(booktestSources); got != 6 {
-		t.Errorf("the fixture is written for %d products, and the test expects 6", got)
+	if got := len(booktestSources); got != 8 {
+		t.Errorf("the fixture is written for %d products, and the test expects 8", got)
 	}
 }

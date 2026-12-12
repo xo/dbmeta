@@ -1,6 +1,6 @@
 # D317. dbrun fixture booktest makes the tables of the dbtpl example
 
-Status: Decided.
+Status: Amended by D324.
 
 The maintainers of dbtpl asked for the booktest example of dbtpl to run on
 the fixtures of dbmeta. The example has two tables, `authors` and `books`, and

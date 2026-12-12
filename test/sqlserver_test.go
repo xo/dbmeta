@@ -253,6 +253,9 @@ func TestSQLServerRoutines(t *testing.T) {
 	if kinds["shout"] != "func" {
 		t.Errorf("expected shout to be a function, got %q", kinds["shout"])
 	}
+	if kinds["books_by_author"] != "func" {
+		t.Errorf("expected books_by_author to be a function, got %q", kinds["books_by_author"])
+	}
 
 	modes := make(map[string]string)
 	for v, err := range dbmeta.RoutineParameters.All(ctx, m, db, msArgs()) {
@@ -270,6 +273,7 @@ func TestSQLServerRoutines(t *testing.T) {
 	}
 	for key, want := range map[string]string{
 		"addup.@a": "in", "addup.@b": "in", "addup.@total": "out",
+		"books_by_author.@author_id": "in",
 	} {
 		if got := modes[key]; got != want {
 			t.Errorf("%s: expected mode %q, got %q", key, want, got)
