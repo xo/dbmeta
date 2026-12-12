@@ -1,6 +1,6 @@
 # D318. HANA reads the columns of a table function, and a primary key index is unique
 
-Status: Decided.
+Status: Amended by D319.
 
 The `dbtpl` maintainers found two gaps in the HANA model on 2026-12-12, while they made Go code from the Northwind fixture.
 

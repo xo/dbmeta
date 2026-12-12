@@ -120,7 +120,10 @@ func registerRoutineParameters() {
 			always(`, ` + hanaType("p") + ` AS "data_type"`),
 			always(`, CAST(NULL AS NVARCHAR(1)) AS "default"`),
 			always(`FROM SYS.FUNCTION_PARAMETERS p`),
-			always(`WHERE ` + notSystem(`p.SCHEMA_NAME`)),
+			// The RETURN parameter of a table function only says that it returns a
+			// table, and the rows below name the columns, so it is left out. See D319.
+			always(`WHERE NOT (p.PARAMETER_TYPE = 'RETURN' AND p.DATA_TYPE_NAME = 'TABLE_TYPE')`),
+			always(`AND ` + notSystem(`p.SCHEMA_NAME`)),
 			always(`AND ` + like(`p.SCHEMA_NAME`, `@schema`)),
 			always(`AND ` + like(`p.FUNCTION_NAME`, `@parent`)),
 			always(`AND ` + like(`p.PARAMETER_NAME`, `@name`)),
@@ -164,7 +167,7 @@ func registerRoutineParameters() {
 			{Name: "routine_id", Desc: "the object id. HANA does not overload a name, so the name identifies the routine on its own"},
 			{Name: "name"},
 			{Name: "ordinal", Desc: "from POSITION, which counts from one in each direction"},
-			{Name: "mode", Desc: "in, out, inout or return, and table for a column of the table that a table function returns"},
+			{Name: "mode", Desc: "in, out, inout or return, and table for a column of the table that a table function returns. A table function has no return row, because its table columns say what it returns"},
 			{Name: "data_type"},
 			{Name: "default", Desc: "always absent: HANA records that a parameter has a default in HAS_DEFAULT_VALUE and does not keep the value"},
 		},

@@ -164,6 +164,10 @@ func TestHANATableFunctionColumns(t *testing.T) {
 		}
 		got[v.Name.V] = col{mode: v.Mode, dataType: v.DataType, ordinal: v.Ordinal}
 	}
+	// The marker row that says only TABLE_TYPE is left out (D319).
+	if c, ok := got[""]; ok {
+		t.Errorf("expected no return row for a table function, got %+v", c)
+	}
 	for name, want := range map[string]col{
 		"MAX_ID":  {"in", "INTEGER", 1},
 		"BOOK_ID": {"table", "INTEGER", 2},
