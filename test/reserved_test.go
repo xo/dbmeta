@@ -100,7 +100,7 @@ func (p reservedProbe) run(t *testing.T, db *sql.DB, release string) {
 		if err != nil {
 			t.Fatalf("opening %s: %v", path, err)
 		}
-		fmt.Fprintf(f, "%s %s\n%s\n", p.dialect, release, strings.Join(refused, " "))
+		_, _ = fmt.Fprintf(f, "%s %s\n%s\n", p.dialect, release, strings.Join(refused, " "))
 		if err := f.Close(); err != nil {
 			t.Fatalf("closing %s: %v", path, err)
 		}
@@ -238,7 +238,7 @@ func TestReservedSQLite(t *testing.T) {
 var (
 	mysqlOnly = strings.Fields(`CUBE CUME_DIST DATABASE DENSE_RANK EMPTY EXTERNAL FIRST_VALUE FUNCTION GENERATED GET GROUPING GROUPS
 IO_AFTER_GTIDS IO_BEFORE_GTIDS JSON_TABLE LAG LAST_VALUE LATERAL LEAD LIBRARY NTH_VALUE NTILE OF
-OPTIMIZER_COSTS OPTION PERCENT_RANK QUALIFY RANK ROW SCHEMA STORED SYSTEM TABLESAMPLE VIRTUAL WINDOW`)
+OPTIMIZER_COSTS OPTION PERCENT_RANK QUALIFY RANK ROW ROW_NUMBER SCHEMA STORED SYSTEM TABLESAMPLE VIRTUAL WINDOW`)
 	mariaDBOnly = strings.Fields(`CURRENT_ROLE DELETE_DOMAIN_ID DO_DOMAIN_IDS IGNORE_DOMAIN_IDS MASTER_DEMOTE_TO_REPLICA
 MASTER_DEMOTE_TO_SLAVE MASTER_SSL_VERIFY_SERVER_CERT OFFSET PAGE_CHECKSUM PARSE_VCOL_EXPR PORTION
 REF_SYSTEM_ID RETURNING SQL_AFTER_GTIDS SQL_BEFORE_GTIDS STATS_AUTO_RECALC STATS_PERSISTENT
@@ -416,5 +416,5 @@ func quickAccepts(ctx context.Context, conn *sql.Conn, stmt string) bool {
 		return false
 	}
 	defer rows.Close()
-	return true
+	return rows.Err() == nil
 }
