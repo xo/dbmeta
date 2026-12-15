@@ -565,6 +565,8 @@ var alignTargets = []alignTarget{
 	},
 	{
 		dialect: dbmeta.SurrealDB, env: "DBMETA_SURREALDB", drivers: []string{"surrealdb"}, unnamed: true,
+		// SurrealDB 4.1 refuses a SELECT with no FROM.
+		from:  " FROM ONLY {}",
 		query: "SELECT 1 AS c01, 1.5f AS c02, 1.5dec AS c03, 'a' AS c04, true AS c05, time::now() AS c06, [1] AS c07, {a: 1} AS c08 FROM ONLY {}",
 		cols: []alignColumn{
 			{ddl: "1", right: true}, {ddl: "1.5f", right: true}, {ddl: "1.5dec", right: true},

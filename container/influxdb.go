@@ -25,9 +25,13 @@ import (
 // in dbimp's D79. On 2026-10-07 3.12.0 had arrived, so the InfluxDB 3 window
 // moved up one line to 3.10.6, 3.11.6 and 3.12.0. On 2026-10-22 the releases
 // of 3.11 and 3.12 were 3.11.7 and 3.12.1, both of 2026-10-17, and the window
-// moved to 3.10.6, 3.11.7 and 3.12.1 without a run before CI.
+// moved to 3.10.6, 3.11.7 and 3.12.1 without a run before CI. On 2026-12-14 the
+// releases of 3.11 and 3.12 were 3.11.10 and 3.12.3, both of 2026-12-02, and 3.10.6
+// was still the newest of 3.10. InfluxDB 1 had 1.13.2, of 2026-11-24. InfluxDB 2
+// had 2.10.3, of 2026-12-08, so its window moved up one line to 2.9.1 and
+// 2.10.3, the way the InfluxDB 3 window did. None of them was run before CI.
 //
-// The InfluxDB 3 tag is the release with -core, such as 3.12.1-core. InfluxDB 3
+// The InfluxDB 3 tag is the release with -core, such as 3.12.3-core. InfluxDB 3
 // Enterprise is not here: its free license and its trial both need a person to
 // follow a link in an email before the server starts.
 //
@@ -45,7 +49,7 @@ import (
 // /query reads InfluxQL through a mapping of a database and a retention policy
 // to a bucket. InfluxDB 2 maps a database named for each bucket to it by
 // itself, as a virtual mapping, so /query reads dbmeta with no mapping made
-// here, measured on 2.9.1 and 2.8.0. Init makes [InfluxDBUser] as a v1 user
+// here, measured on 2.9.1 and 2.8.0, and not on 2.10.3. Init makes [InfluxDBUser] as a v1 user
 // who can read the bucket, which is how /query takes a user and a password. A
 // v2 token that can only read the bucket is possible too, and the server gives
 // it a random value, so no DSN here can name it.
@@ -257,9 +261,9 @@ func influxHTTP(user, password string) func(port int) string {
 // models/influxdb reads InfluxDB 3, and models/influxql reads InfluxDB 1 and
 // 2, so every release takes the cadence it recorded while it was Staged
 // (D120, D152, D165).
-var InfluxDB = list{}.add(influxdb1, Verified, "1.13.1").
+var InfluxDB = list{}.add(influxdb1, Verified, "1.13.2").
 	add(influxdb1, Verified, "1.11.8").
+	add(influxdb2, Verified, "2.10.3").
 	add(influxdb2, Verified, "2.9.1").
-	add(influxdb2, Verified, "2.8.0").
-	add(influxdb, Verified, "3.10.6", "3.12.1").
-	add(influxdb, Verified, "3.11.7")
+	add(influxdb, Verified, "3.10.6", "3.12.3").
+	add(influxdb, Verified, "3.11.10")

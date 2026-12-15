@@ -49,7 +49,8 @@ var sqlserver = product{
 // rather than by what they lack, and the newest is the one most likely to
 // break. See D54.
 var SQLServer = list{}.add(sqlserver, Tested, "2017", "2019", "2022", "2025").
-	// 2017 is the one image built on Ubuntu 16.04. It ships the older sqlcmd,
+	// 2017 is the one image built on Ubuntu 18.04, which its image label
+	// says, as read from the registry on 2026-12-14. It ships the older sqlcmd,
 	// at /opt/mssql-tools rather than /opt/mssql-tools18.
 	on("2017", func(s *Server) { s.Ready = sqlcmd("/opt/mssql-tools/bin/sqlcmd") })
 

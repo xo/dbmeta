@@ -19,7 +19,8 @@ import (
 //
 // docker.io/questdb/questdb builds each release tag once, so the rule in D112
 // applies: the newest release of each of the last two lines. Checked on
-// 2026-09-28, that is 10.0.1, of 2026-08-24, and 9.4.3, of 2026-06-15. The
+// 2026-12-14, that is 10.3.0, of 2026-12-11, and 9.4.3, of 2026-06-15. 10.0.1
+// stays as a place of its own. The
 // tags that end in -rhel and the patch and nightly tags are left out. The open
 // source edition is under the Apache 2.0 license.
 //
@@ -94,4 +95,4 @@ func questPG(scheme, user string) func(port int) string {
 
 // QuestDB is every QuestDB release dbmeta is tested against. Both are Tested,
 // which is the cadence they kept while they were Staged (D120).
-var QuestDB = list{}.add(questdb, Verified, "9.4.3", "10.0.1", "10.2.0")
+var QuestDB = list{}.add(questdb, Verified, "9.4.3", "10.0.1", "10.3.0")

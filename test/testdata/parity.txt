@@ -192,6 +192,30 @@ databases fewer rows than the administrator
 schemas fewer rows than the administrator
 settings refused: databend: 1063: Permission denied: privilege [Select] is required on 'default'.'system'.'settings' for user 'dbmeta_parity'@'client' with roles [dbmeta_parity_role,public]
 
+[databend@1.2.976/same/grantee]
+column_stats refused: databend: 1063: Permission denied: privilege [Select] is required on 'default'.'system'.'statistics' for user 'dbmeta_parity'@'client' with roles [dbmeta_parity_role,public]
+constraint_columns refused: databend: 1063: Permission denied: privilege [Select] is required on 'default'.'system'.'constraints' for user 'dbmeta_parity'@'client' with roles [dbmeta_parity_role,public]
+constraints refused: databend: 1063: Permission denied: privilege [Select] is required on 'default'.'system'.'constraints' for user 'dbmeta_parity'@'client' with roles [dbmeta_parity_role,public]
+current_schema fewer rows than the administrator
+current_user the same rows with different values
+databases fewer rows than the administrator
+role_grants fewer rows than the administrator
+roles fewer rows than the administrator
+schemas fewer rows than the administrator
+settings refused: databend: 1063: Permission denied: privilege [Select] is required on 'default'.'system'.'settings' for user 'dbmeta_parity'@'client' with roles [dbmeta_parity_role,public]
+
+[databend@1.2.976/same/reader]
+column_stats refused: databend: 1063: Permission denied: privilege [Select] is required on 'default'.'system'.'statistics' for user 'dbmeta_parity'@'client' with roles [dbmeta_parity_role,public]
+constraint_columns refused: databend: 1063: Permission denied: privilege [Select] is required on 'default'.'system'.'constraints' for user 'dbmeta_parity'@'client' with roles [dbmeta_parity_role,public]
+constraints refused: databend: 1063: Permission denied: privilege [Select] is required on 'default'.'system'.'constraints' for user 'dbmeta_parity'@'client' with roles [dbmeta_parity_role,public]
+current_schema fewer rows than the administrator
+current_user the same rows with different values
+databases fewer rows than the administrator
+role_grants fewer rows than the administrator
+roles fewer rows than the administrator
+schemas fewer rows than the administrator
+settings refused: databend: 1063: Permission denied: privilege [Select] is required on 'default'.'system'.'settings' for user 'dbmeta_parity'@'client' with roles [dbmeta_parity_role,public]
+
 [databricks/same/reader]
 comments fewer rows than the administrator
 current_user the same rows with different values

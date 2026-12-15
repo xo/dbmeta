@@ -14,8 +14,8 @@ import "time"
 // confluentinc/ksqldb-server stopped at 0.29.0 in 2023. The maintained image
 // is Confluent Platform's docker.io/confluentinc/cp-ksqldb-server, which
 // builds each release tag once, so the rule in D112 applies: the newest
-// release of each of the last two lines. Checked on 2026-09-28, that is 8.3.2
-// and 8.2.4, both of 2026-09-16. ksqlDB is under the Confluent Community
+// release of each of the last two lines. Checked on 2026-12-14, that is 8.4.1
+// and 8.3.3, both of 2026-11-24. ksqlDB is under the Confluent Community
 // License, which is source available and free for this use, and needs no
 // key.
 //
@@ -94,4 +94,4 @@ var ksqldb = product{
 // Staged, because dbmeta has no model that reads it, so CI runs none of
 // them. Each keeps the cadence it will have if a model reads it, which is
 // what dbimp runs on each push and at night. See D119 and D120.
-var KsqlDB = list{}.staged(ksqldb, "8.2.4", "8.3.2")
+var KsqlDB = list{}.staged(ksqldb, "8.3.3", "8.4.1")

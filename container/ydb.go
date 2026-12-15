@@ -17,8 +17,9 @@ import (
 //
 // docker.io/ydbplatform/local-ydb builds each release tag once, and a tag
 // for a line does not follow its releases, so the rule in D112 applies: the
-// newest release of each of the last two lines. Checked on 2026-10-07, that
-// is 26.3.1.19 and 26.2.1.14, of 2026-09-11. A tag that ends
+// newest release of each of the last two lines. Checked on 2026-12-14, that
+// is 26.4.1.5, of 2026-12-12, and 26.3.1.31, of 2026-12-11. The list keeps a third place on
+// 26.2, which moved to its newest release, 26.2.1.16, of 2026-11-05. A tag that ends
 // in .ent, -rc or .hotfix is left out. YDB is under the Apache 2.0 license.
 //
 // # The users
@@ -90,4 +91,4 @@ func ydbURL(scheme, user string) func(port int) string {
 //
 // Both are Tested, which is the cadence each recorded while it was Staged.
 // See D119 and D120.
-var YDB = list{}.add(ydb, Verified, "26.2.1.14", "26.3.1.19", "26.4.1.2")
+var YDB = list{}.add(ydb, Verified, "26.2.1.16", "26.3.1.31", "26.4.1.5")

@@ -11,8 +11,8 @@ package container
 //
 // docker.io/stardog/stardog builds each release tag once, so the rule in D112
 // applies: the newest release of each of the last two lines. Checked on
-// 2026-10-22, that is 12.2.0 and 12.1.5, both of 2026-10-14. 12.2.0 is a new
-// minor line, and the commands below were not measured on any release.
+// 2026-12-14, that is 12.2.4, of 2026-12-08, and 12.1.5, of 2026-10-14. 12.2 is a
+// minor line that none of the commands below was measured on.
 //
 // # The license
 //
@@ -72,4 +72,4 @@ var stardog = product{
 // Staged, because dbmeta has no model that reads Stardog, so CI runs none
 // of them. Each also needs a license file that CI does not have,
 // so its cadence is Verified. See D119 and D120.
-var Stardog = list{}.staged(stardog, "12.1.5", "12.2.3")
+var Stardog = list{}.staged(stardog, "12.1.5", "12.2.4")

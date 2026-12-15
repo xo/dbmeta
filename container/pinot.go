@@ -18,8 +18,8 @@ import (
 // docker.io/apachepinot/pinot builds each release tag once and never again,
 // and Apache supports only the newest release, so the rule in D112 applies
 // instead of step 2 of docs/EVALUATION.md: the newest release of each of the
-// last two lines. Checked on 2026-09-27, that is 1.5.1, released on
-// 2026-07-01, and 1.4.0, on 2025-09-30. The tag latest is a snapshot of the
+// last two lines. Checked on 2026-12-14, that is 1.6.0, released on
+// 2026-11-18, and 1.5.1, on 2026-11-19. The tag latest is a snapshot of the
 // next release. Pinot is under the Apache 2.0 license.
 //
 // # One container
@@ -120,4 +120,4 @@ func pinotAt(scheme, user string) func(port int) string {
 // Staged, because dbmeta has no model that reads it, so CI runs none of
 // them. Each keeps the cadence it will have if a model reads it, which is
 // what dbimp runs on each push and at night. See D119 and D120.
-var Pinot = list{}.staged(pinot, "1.4.0", "1.5.1")
+var Pinot = list{}.staged(pinot, "1.5.1", "1.6.0")

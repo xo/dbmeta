@@ -71,7 +71,7 @@ func TestTheNativeCallHidesThePassword(t *testing.T) {
 // environment, never in the arguments.
 func TestThePasswordIsNotAnArgumentWhereAnEnvironmentVariableExists(t *testing.T) {
 	t.Parallel()
-	for _, name := range []string{"postgres-18", "mariadb-13.0", "mysql-26.7", "sqlserver-2025", "clickhouse-26.9", "cockroachdb-26.3.2"} {
+	for _, name := range []string{"postgres-18", "mariadb-13.0", "mysql-26.7", "sqlserver-2025", "clickhouse-26.9", "cockroachdb-26.3.7"} {
 		x, ok := find(name)
 		if !ok {
 			t.Logf("%s is not in the list now", name)

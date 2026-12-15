@@ -12,11 +12,11 @@ import "github.com/xo/dbmeta"
 // # The range
 //
 // docker.io/library/elasticsearch builds each release tag once, and three
-// lines still get releases. Checked on 2026-10-22, 9.5.5 and 9.4.8 were built
-// on 2026-10-13 and 8.19.23 on 2026-10-17, and 9.3.8, of 2026-08-11, looks
-// finished. The rule in D112 gives 9.4.8 and 9.5.5. 8.19 is still
-// patched and is what many servers run, so it is the floor, 9.5.5 is the
-// ceiling, and 9.4.8 is kept between them. The image is under the Elastic License 2.0,
+// lines still get releases. Checked on 2026-12-14, 9.5.7 and 9.4.10 were built
+// on 2026-12-11 and 8.19.26 on 2026-12-02, and 9.3.8, of 2026-08-11, looks
+// finished. The rule in D112 gives 9.4.10 and 9.5.7. 8.19 is still
+// patched and is what many servers run, so it is the floor, 9.5.7 is the
+// ceiling, and 9.4.10 is kept between them. The image is under the Elastic License 2.0,
 // the SSPL or the AGPL, and the basic license it makes for itself includes
 // security and SQL.
 //
@@ -72,5 +72,5 @@ var elasticsearch = product{
 // models/elasticsearch reads them. None runs in CI, because the image pull failed
 // there often enough to fail the whole run (D277). A person runs them before a
 // release.
-var Elasticsearch = list{}.add(elasticsearch, Verified, "8.19.23", "9.5.7").
-	add(elasticsearch, Verified, "9.4.8")
+var Elasticsearch = list{}.add(elasticsearch, Verified, "8.19.26", "9.5.7").
+	add(elasticsearch, Verified, "9.4.10")

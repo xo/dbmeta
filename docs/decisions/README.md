@@ -348,3 +348,4 @@ file.
 | [D327](D327-an-oracle-table-function-has-its-columns-as-table-rows.md) | An Oracle table function has its columns as table rows | Decided |
 | [D328](D328-a-sql-server-table-function-has-its-columns-as-table-rows.md) | A SQL Server table function has its columns as table rows | Decided |
 | [D329](D329-a-dialect-says-which-names-are-reserved.md) | A dialect says which names are reserved | Amends D143 |
+| [D330](D330-the-image-pins-moved-on-2026-12-14.md) | The image pins moved on 2026-12-14 | Decided |

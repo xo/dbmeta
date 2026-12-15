@@ -21,9 +21,11 @@ import (
 //
 // docker.io/apache/calcite-avatica-hypersql, which the Calcite project builds,
 // builds each release tag once and never again, so the rule in D112 applies:
-// the newest release of each of the last two lines. Checked on 2026-09-28,
-// that is 1.29.0, built on 2026-09-20, and 1.28.0, on 2026-05-12. Avatica is
-// under the Apache 2.0 license.
+// the newest release of each of the last two lines. Checked on 2026-12-14,
+// that is 1.30.0, built on 2026-12-13, and 1.29.0, on 2026-09-20. Avatica is
+// under the Apache 2.0 license. The pin moved from 1.28.0 and 1.29.0 to 1.29.0
+// and 1.30.0 on that day under the same rule, and 1.30.0 was not run before
+// CI.
 //
 // # The server
 //
@@ -139,4 +141,4 @@ func avaticaHTTP(user string) func(port int) string {
 //
 // models/avatica reads them, so each keeps the cadence it recorded while it
 // was Staged (D120, D186).
-var Avatica = list{}.add(avatica, Verified, "1.28.0", "1.29.0")
+var Avatica = list{}.add(avatica, Verified, "1.29.0", "1.30.0")

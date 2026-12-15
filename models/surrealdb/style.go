@@ -20,9 +20,11 @@ func init() {
 	})
 }
 
-// quoteIdentifier quotes a name with backticks.
+// quoteIdentifier quotes a name with backticks. SurrealQL reads a backslash in a quoted name
+// as an escape, so a backslash and a backtick each take a backslash before them.
 func quoteIdentifier(name string) string {
-	return dbmeta.QuoteIdentifier(name, "`", "`")
+	name = strings.ReplaceAll(name, `\`, `\\`)
+	return "`" + strings.ReplaceAll(name, "`", "\\`") + "`"
 }
 
 // stringLiteral writes a string literal. SurrealQL reads a backslash as an escape.

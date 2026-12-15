@@ -966,8 +966,8 @@ var parityFlavors = map[dbmeta.Dialect][]string{
 // override exists only where a release really differs, which keeps the file
 // readable and puts the difference where a reader trips over it.
 //
-// The major alone is the key. A product whose answers differ between two
-// releases of one major needs more, and none here does.
+// The major alone is the key, and the minor and the patch can narrow it. Databend 1.2.976
+// is the only patch that has a section of its own.
 func parityRelease(base string, m *dbmeta.Meta, want map[string][]string) string {
 	product, rest, _ := strings.Cut(base, "/")
 	// A flavor's release is under its own key, and the main version can be
@@ -999,7 +999,13 @@ func parityRelease(base string, m *dbmeta.Meta, want map[string][]string) string
 // releaseNames are the section names for a version, narrowest first.
 func releaseNames(product, rest string, parts []uint32) []string {
 	major := strconv.FormatUint(uint64(parts[0]), 10)
-	names := make([]string, 0, 2)
+	names := make([]string, 0, 3)
+	// A product whose release line is the first three parts, such as Databend 1.2.976, can
+	// answer differently between two patches of one line.
+	if len(parts) > 2 {
+		patch := strconv.FormatUint(uint64(parts[2]), 10)
+		names = append(names, product+"@"+major+"."+strconv.FormatUint(uint64(parts[1]), 10)+"."+patch+"/"+rest)
+	}
 	if len(parts) > 1 {
 		minor := strconv.FormatUint(uint64(parts[1]), 10)
 		names = append(names, product+"@"+major+"."+minor+"/"+rest)

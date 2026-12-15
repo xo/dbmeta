@@ -19,8 +19,9 @@ import (
 // rqlite never rebuilds a tag: each tag on docker.io/rqlite/rqlite is built
 // once, on the day of its release. So the rule in D112 applies instead of step
 // 2 of docs/EVALUATION.md: the newest release of each of the last two lines.
-// Checked on 2026-10-22, that is 10.6.3, of 2026-10-20, and 9.4.5, the last
-// release of 9, of 2026-03-10. rqlite is under the MIT license.
+// Checked on 2026-12-14, that is 10.10.0, of 2026-12-11, and 9.4.5, the last
+// release of 9, of 2026-03-10. The list keeps a third place on the 10.6 line,
+// which moved to its newest release, 10.6.6. rqlite is under the MIT license.
 //
 // # The users
 //
@@ -81,4 +82,4 @@ func rqliteAt(user string) func(port int) string {
 
 // Rqlite is every rqlite release dbrun starts. Both are Tested, the cadence
 // each recorded while it was Staged (D120).
-var Rqlite = list{}.add(rqlite, Verified, "9.4.5", "10.6.3", "10.8.0")
+var Rqlite = list{}.add(rqlite, Verified, "9.4.5", "10.6.6", "10.10.0")

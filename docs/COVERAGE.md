@@ -89,6 +89,53 @@ Four of those twelve arrived with the kinds D47 added, and they arrived for
 free: the standard defines `key_column_usage`, `parameters`, `views` and
 `schemata`, so every database close to the standard answers them.
 
+## Releases pinned on 2026-12-14 and not yet run
+
+D330 moved the pin of these Verified releases on 2026-12-14. Nobody has run any
+of them yet. A person ran the other releases of that move on 2026-12-14, and they passed.
+Two tests failed on every release that ran them, so the move did not cause them. The first
+is the source only dump of InfluxDB, InfluxQL, SurrealDB, Elasticsearch and OpenSearch,
+which finds no rows in its fixture. The second is the quoting test of QuestDB, Databend and
+OpenSearch. Databend 1.2.976 answers two things that 1.2.881 does not. A user with no
+privilege can read `system.engines`, and `roles` and `role_grants` show a user fewer rows
+than the administrator. `test/testdata/parity.txt` records both under `databend@1.2.976`. Each one keeps the measurements of the release it replaced until a
+person runs it and writes the result in the section of its product. Then this
+list loses the release.
+
+| Product | Releases |
+| --- | --- |
+| CockroachDB | 26.2.14 |
+| Couchbase | 7.6.13 |
+| CrateDB | 6.3.8 |
+| Elasticsearch | 8.19.26 |
+| Neo4j | 5.26.35 |
+| SurrealDB | 3.2.7 |
+| Vitess | 23.0.9 |
+| YDB | 26.2.1.16 |
+
+These releases ran the whole test module on 2026-12-14 and passed, apart from the two
+failures named above.
+
+| Product | Releases |
+| --- | --- |
+| Apache Avatica | 1.30.0 |
+| CockroachDB | 24.3.38, 26.3.7 and 26.4.2 |
+| Couchbase | 8.0.4 |
+| CrateDB | 6.4.8 and 6.5.2 |
+| Databend | 1.2.976 |
+| Elasticsearch | 9.4.10 |
+| InfluxDB | 1.13.2, 2.10.3, 3.11.10 and 3.12.3 |
+| Neo4j | 2026.11.0 |
+| OpenSearch | 2.19.8 |
+| QuestDB | 10.3.0 |
+| rqlite | 10.6.6 and 10.10.0 |
+| SurrealDB | 3.3.5 and 4.1.0 |
+| Vitess | 24.0.6 |
+| YDB | 26.3.1.31 and 26.4.1.5 |
+
+SurrealDB 4.1.0 refuses a SELECT with no FROM, so the quoting test now selects from `ONLY {}`.
+Neo4j 2026.11.0 needed no change to the model.
+
 ## PostgreSQL
 
 PostgreSQL answers all 65 questions on release 18, and 64 on 10 to 17, where

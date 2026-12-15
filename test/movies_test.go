@@ -6,6 +6,7 @@ import (
 	"os"
 	osexec "os/exec"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -24,9 +25,18 @@ func usqlJSON(t *testing.T, url, query string) ([]map[string]any, error) {
 	if err := cmd.Run(); err != nil {
 		return nil, &usqlError{err: err, stderr: stderr.String()}
 	}
+	// A newer usql prints a "Time:" line after the rows, so the rows are the last line that
+	// starts a JSON array.
 	lines := strings.Split(strings.TrimSpace(stdout.String()), "\n")
+	last := lines[len(lines)-1]
+	for _, line := range slices.Backward(lines) {
+		if strings.HasPrefix(line, "[") {
+			last = line
+			break
+		}
+	}
 	var rows []map[string]any
-	if err := json.Unmarshal([]byte(lines[len(lines)-1]), &rows); err != nil {
+	if err := json.Unmarshal([]byte(last), &rows); err != nil {
 		t.Fatalf("reading the rows of %q: %v\n%s", query, err, stdout.String())
 	}
 	return rows, nil

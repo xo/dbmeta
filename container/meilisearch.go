@@ -17,7 +17,10 @@ import (
 //
 // docker.io/getmeili/meilisearch builds each release tag once, so the rule in
 // D112 applies: the newest release of each of the last two lines. Checked on
-// 2026-10-22, that is v1.55.0, of 2026-10-12, and v1.54.3. A
+// 2026-12-14, the newest is v1.60.1, of 2026-12-10, and the line before it is
+// v1.59.0, of 2026-11-30. The list keeps three places. The ceiling took
+// v1.60.1, and the other two took the newest release of their own lines,
+// v1.55.1 and v1.54.3. A
 // minor release arrives about every two weeks, so the range goes stale fast.
 // The community edition is under the MIT license.
 //
@@ -85,4 +88,4 @@ var meilisearch = product{
 // Staged, because dbmeta has no model that reads it, so CI runs none of
 // them. Each keeps the cadence it will have if a model reads it, which is
 // what dbimp runs on each push and at night. See D119 and D120.
-var Meilisearch = list{}.staged(meilisearch, "1.54.3", "1.55.0", "1.58.0")
+var Meilisearch = list{}.staged(meilisearch, "1.54.3", "1.55.1", "1.60.1")

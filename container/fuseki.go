@@ -11,8 +11,8 @@ package container
 //
 // Apache publishes no image, and each release once, as a jar on Maven
 // Central. So the rule in D112 applies: the newest release of each of the
-// last two lines. Checked on 2026-09-28, that is 6.2.0, of 2026-07-27, and
-// 6.1.0, of 2026-05. Jena is under the Apache 2.0 license.
+// last two lines. Checked on 2026-12-14, that is 6.3.0, of 2026-11-22, and
+// 6.2.0, of 2026-07-27. Jena is under the Apache 2.0 license.
 //
 // # The image is built here
 //
@@ -75,4 +75,4 @@ var fuseki = product{
 // Staged, because dbmeta has no model that reads it, so CI runs none of
 // them. Each keeps the cadence it will have if a model reads it, which is
 // what dbimp runs on each push and at night. See D119 and D120.
-var Fuseki = list{}.staged(fuseki, "6.1.0", "6.2.0")
+var Fuseki = list{}.staged(fuseki, "6.2.0", "6.3.0")

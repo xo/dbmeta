@@ -13,7 +13,7 @@ import "time"
 //
 // docker.io/milvusdb/milvus builds each release tag once, so the rule in D112
 // applies: the newest release of each of the last two lines. Checked on
-// 2026-10-22, that is v3.0.3, of 2026-10-13, and v2.6.25, of 2026-09-28. The
+// 2026-12-14, that is v3.0.7, of 2026-12-01, and v2.6.28, of 2026-12-08. The
 // dated tags and the -gpu and -debug tags are other builds. Milvus is under
 // the Apache 2.0 license.
 //
@@ -87,4 +87,4 @@ var milvus = product{
 // Staged, because dbmeta has no model that reads it, so CI runs none of
 // them. Each keeps the cadence it will have if a model reads it, which is
 // what dbimp runs on each push and at night. See D119 and D120.
-var Milvus = list{}.staged(milvus, "2.6.25", "3.0.7")
+var Milvus = list{}.staged(milvus, "2.6.28", "3.0.7")

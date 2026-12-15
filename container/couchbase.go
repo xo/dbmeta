@@ -16,8 +16,8 @@ import (
 // # The floor, by the docs/EVALUATION.md procedure
 //
 // Step 2 decides it: the oldest release whose image is still rebuilt. On
-// docker.io/library/couchbase, checked on 2026-09-27, 7.2.9 was rebuilt on
-// 2026-08-18, and 7.6.12 and 8.0.3 on 2026-09-16. 7.0 and 7.1 were last
+// docker.io/library/couchbase, checked on 2026-12-14, 7.2.9 was rebuilt on
+// 2026-08-18, and 7.6.13 and 8.0.4 on 2026-12-08. 7.0 and 7.1 were last
 // rebuilt in November 2024, and 6.6 in December 2023. Every one has a
 // linux/amd64 build.
 //
@@ -138,7 +138,7 @@ func couchbaseDSN(user string) func(port int) string {
 // Couchbase is every Couchbase Server release dbmeta is tested against.
 //
 // None runs in CI, because the image pull failed there often enough to fail the
-// whole run (D277). A person runs all three before a release. 7.2.9 and 8.0.3 are the two ends of the range
-// that the dbimp driver supports. 7.6.12 is the floor of the dbmeta model, and
+// whole run (D277). A person runs all three before a release. 7.2.9 and 8.0.4 are the two ends of the range
+// that the dbimp driver supports. 7.6.13 is the floor of the dbmeta model, and
 // 7.2.9 proves that the model reports it too old. See D104.
-var Couchbase = list{}.add(couchbase, Verified, "7.2.9", "7.6.12", "8.0.3")
+var Couchbase = list{}.add(couchbase, Verified, "7.2.9", "7.6.13", "8.0.4")

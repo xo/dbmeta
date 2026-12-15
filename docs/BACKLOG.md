@@ -28,18 +28,28 @@ D236 added `dbrun cli`. Three things are left:
 
 ### Decide the pins that need the maintainers
 
-D235 moved most pins and left four for a maintainer. The first is Solr 9.11.0, a new line
-that was rebuilt on 2026-10-17, and the rule in `container/solr.go` does not say
-whether it replaces 9.10.1 or sits beside it. The second is SingleStore image
-0.2.86, which needs `dbrun` to measure its engine before the pin moves. The third
-is the MariaDB 10.6 floor, because the vendor ended it in 2026-07 and the image
-is still patched. The fourth is the Cassandra 3.11 floor, which was not rebuilt
-since 2025-11-14.
+D235 left four pins for a maintainer, and D330 left them again on 2026-12-14. The
+first is Solr 9.11.0, a new line that was rebuilt on 2026-11-30. The rule in
+`container/solr.go` does not say whether it replaces 9.10.1 or sits beside it.
+The list holds 9.9.0, 9.10.1, 10.0.0 and 10.1.0, and the registry has not
+rebuilt 9.9.0 since 2026-10-02. The second is SingleStore image 0.2.93, built on
+2026-12-07, where the pin is 0.2.85. It needs `dbrun` to measure its engine
+before the pin moves. The third is the MariaDB 10.6 floor. The vendor ended it
+in 2026-07, and the image still got 10.6.28 on 2026-11-23, so the written rule
+keeps it. The fourth is the Cassandra 3.11 floor, which was last rebuilt on
+2025-11-14, while 4.0, 4.1 and 5.0 were rebuilt on 2026-12-02.
 
-ClickHouse 25.3 is the next pin to look at, because it was not rebuilt for eight
-and a half months. The comment on SQL Server 2017 in `container/sqlserver.go` is
-also stale. It says the image is built on Ubuntu 16.04, and the image now reports
-Ubuntu 18.04.
+D330 also left two questions. SAP published the HANA tag 2.00.089.06.20261109.1
+on 2026-12-09. The rule in `container/hana.go` is to take every tag, so a new
+one is a fourth release, which moves the host port of every server after it,
+and the parity and conformance records are of 2.00.088. The second is
+ClickHouse 25.3. The registry last rebuilt it on 2026-02-02, and the lines
+25.8 and 26.3 were rebuilt on 2026-08-26 and 2026-12-01. The rule in
+`container/clickhouse.go` is that the floor is the oldest line still rebuilt.
+It has no limit on how long ago, so D330 kept 25.3. Moving the floor to 25.8
+replaces the 25.3 place of the nightly pair, and `models/clickhouse` and
+`test/parity_test.go` record what they measured on 25.3.14.14. A run of
+`system.constraints` on 26.3 decides the replacement.
 
 ### Find why the Hive setup fails on a slow machine
 
@@ -292,6 +302,56 @@ skip on every server, and only a person who runs `dbrun fixture chinook` or
 PostgreSQL, MySQL, MariaDB, SQL Server and Oracle costs one more load for
 each job. SAP HANA also needs a usql built with the `saphana` tag. See D316,
 D317 and D324.
+
+### Measure the reserved words on the releases that were not run
+
+D329 measured the lists on PostgreSQL 14 and 19, MySQL 9.7, MariaDB 10.11, 11.8
+and 13.1, Oracle 21c, SQL Server 2019 and 2022, SQLite, Firebird 3.0 and 4.0, and
+SAP HANA 2.00.082. It did not run MySQL 8.4, Oracle 19c, 23ai and 26ai, SQL
+Server 2017 and 2025, or Firebird 5.0. MariaDB 13.1 found three words that the
+first two MariaDB releases did not, so a release that was not run can differ.
+Run `TestReserved*` in the `test` module on each, add the words it refuses, and
+record the release in `docs/decisions/D329-a-dialect-says-which-names-are-reserved.md`.
+
+### Run the table function columns on the releases that were not run
+
+D327 ran on Oracle 21c only, and D328 ran on SQL Server 2017 only. Run
+`TestOracleTableFunctionColumns` on 19c, 23ai and 26ai, and
+`TestSQLServerTableFunctionColumns` on 2019, 2022 and 2025. A CLR table function
+has the object type `FT` and no test database holds one, so that branch of the
+SQL Server statement has never run.
+
+### Find why the SQL Server contained user reads fewer databases
+
+`TestPrivilegeParity/sqlserver` fails on SQL Server 2017 for the contained user:
+the databases kind returns fewer rows than for the administrator. It was seen
+while D328 was measured. Nobody checked whether the commit before D328 fails the
+same way, so the cause can be an older release difference and not the new
+statement. Decide whether it is a product difference, then record it in D61 or
+rewrite the golden file.
+
+### Give the dump source test its rows for five products
+
+`TestASourceOnlyDumpReadsATable` fails for influxql, influxdb, surrealdb,
+elasticsearch and opensearch with "fixture has no row". It fails on old and new
+releases alike, so the cause is a missing list of rows in `sourceSides()` in
+`test/dump_source_test.go`. Give each product its `rows` statements, or drop the
+check for a product whose fixture holds no row.
+
+### Fix the quoting of QuestDB, Databend and OpenSearch
+
+`TestQuotingIsMeasured` fails for QuestDB on a name that holds a double quote,
+for Databend on a literal that ends with a backslash, and for OpenSearch on
+literals that hold a backslash. It fails on the old releases too (QuestDB 9.4.3,
+Databend 1.2.881 and OpenSearch 3.10.1), so the pin move did not cause it. The
+rules are in `dump.QuoteLiteral` and `dump.QuoteIdentifier` (D311).
+
+### Run the patch releases that D330 moved and nobody ran
+
+cockroachdb-26.2.14, couchbase-7.6.13, cratedb-6.3.8, elasticsearch-8.19.26,
+neo4j-5.26.35, surrealdb-3.2.7, vitess-23.0.9 and ydb-26.2.1.16 are patch moves
+of a line that ran before. They are listed in `docs/COVERAGE.md` as not yet run.
+The image of exasol-2026.2.0 was also not checked against the pin nano.9.
 
 ### Vitess reads the size of one tablet
 
