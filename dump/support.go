@@ -14,6 +14,10 @@ const ErrNoCatalog Error = "no reader of tables and columns"
 // placeholder, so a statement cannot bind a value.
 const ErrNoPlaceholder Error = "no placeholder"
 
+// ErrReadOnly is the read only error. The driver of the product runs no INSERT,
+// UPDATE or DELETE, so nothing can be written into it. See D331.
+const ErrReadOnly Error = "read only"
+
 // Capability says what a dump can do with a dialect, and why when it cannot, so
 // that a client refuses with a clear reason. See D274.
 type Capability struct {
@@ -29,7 +33,7 @@ type Capability struct {
 	// functions, a statement style and a binary literal.
 	Target bool
 	// TargetWhy says why not, and is nil when Target is true. It wraps
-	// [dbmeta.ErrModelNotBuilt], [ErrNoTypes] or [ErrNoStyle].
+	// [dbmeta.ErrModelNotBuilt], [ErrReadOnly], [ErrNoTypes] or [ErrNoStyle].
 	TargetWhy error
 
 	// Load is true when a loader can move rows into a table of the dialect with
@@ -39,7 +43,8 @@ type Capability struct {
 	// they have none. See [NewTargetLoader] and D310.
 	Load bool
 	// LoadWhy says why not, and is nil when Load is true. It wraps
-	// [dbmeta.ErrModelNotBuilt], [ErrNoTypes], [ErrNoStyle] or [ErrNoPlaceholder].
+	// [dbmeta.ErrModelNotBuilt], [ErrReadOnly], [ErrNoTypes], [ErrNoStyle] or
+	// [ErrNoPlaceholder].
 	LoadWhy error
 }
 
@@ -66,7 +71,10 @@ func Support(d dbmeta.Dialect) Capability {
 	}
 	style, serr := styleOf(d)
 	_, terr := typesOf(d)
+	info, _ := d.Info()
 	switch {
+	case info.ReadOnly:
+		c.TargetWhy = fmt.Errorf("%s: %w", d, ErrReadOnly)
 	case terr != nil:
 		c.TargetWhy = terr
 	case serr != nil:
@@ -76,8 +84,9 @@ func Support(d dbmeta.Dialect) Capability {
 	default:
 		c.Target = true
 	}
-	info, _ := d.Info()
 	switch {
+	case info.ReadOnly:
+		c.LoadWhy = fmt.Errorf("%s: %w", d, ErrReadOnly)
 	case terr != nil:
 		c.LoadWhy = terr
 	case serr != nil:

@@ -301,6 +301,11 @@ type Info struct {
 	// own. Every other product is found by a BeginTx that fails with
 	// ErrNotSupported in the driver, and is not flagged. See D230.
 	WritesNeedAutocommit bool
+	// ReadOnly says that the driver of the product runs no INSERT, UPDATE or
+	// DELETE, so a dump or a copy cannot write into it. True for Druid and
+	// Drill, whose driver runs only CREATE TABLE AS. A product whose driver
+	// writes, even with limits, is not flagged. See D331.
+	ReadOnly bool
 	// ScanTypes says that a client must scan each column into the Go type
 	// that the driver reports, where it otherwise scans into any, so that
 	// numbers align and times format. True for the MySQL family and for

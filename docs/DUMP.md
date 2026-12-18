@@ -594,8 +594,14 @@ reason is a constant, so usql prints it:
 - Not relational: Cassandra answers tables and columns, but the other document,
   graph, key value and search stores do not, such as Cosmos DB, DynamoDB,
   Elasticsearch, Neo4j, ArangoDB and SurrealDB.
-- Read only: Cosmos DB, Druid, Drill, Athena and similar, which can be a source and
-  never a target.
+- Read only: Druid and Drill, whose driver runs no INSERT, UPDATE or DELETE. Drill runs
+  only CREATE TABLE AS. They can be a source and never a target. `Info.ReadOnly` says
+  so, and `ErrReadOnly` is the reason. Pinot is read only too and has no model. See D331.
+- Writes with limits: Cosmos DB, Elasticsearch, OpenSearch and Solr read each INSERT,
+  UPDATE and DELETE themselves. A column list is required, the WHERE is one condition on
+  the id, and a multi row INSERT is one request per row that stops at the first error.
+  The container, index or collection must exist, because REST creates it and no SQL does.
+  Athena writes only into an Iceberg table. See D331.
 - Hosted API: BigQuery and Snowflake can be a source, and a target only when the
   DDL is built and measured.
 

@@ -90,6 +90,7 @@ func init() {
 		Syntax:         dbmeta.Syntax{DashComments: true, BlockComments: true},
 		Fold:           dbmeta.FoldNone,
 		Placeholder:    func(int) string { return "?" },
+		ReadOnly:       true,
 		VersionQuery:   versionQuery,
 		VersionColumns: 1,
 		ParseVersion:   parseVersion,

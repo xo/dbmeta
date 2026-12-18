@@ -68,3 +68,18 @@ func TestSupportNamesTheProductsThatAreOnlyASource(t *testing.T) {
 		}
 	}
 }
+
+func TestSupportRefusesAProductWhoseDriverWritesNothing(t *testing.T) {
+	t.Parallel()
+	for _, d := range []dbmeta.Dialect{dbmeta.Druid, dbmeta.Drill} {
+		c := dump.Support(d)
+		if !c.Source || c.Load || c.Target || !errors.Is(c.LoadWhy, dump.ErrReadOnly) || !errors.Is(c.TargetWhy, dump.ErrReadOnly) {
+			t.Errorf("%s: got %+v, want a source that is read only", d, c)
+		}
+	}
+	for _, d := range []dbmeta.Dialect{dbmeta.Athena, dbmeta.Elasticsearch, dbmeta.OpenSearch, dbmeta.Solr} {
+		if c := dump.Support(d); !c.Load || errors.Is(c.LoadWhy, dump.ErrReadOnly) {
+			t.Errorf("%s: got %+v, want a loader, because the driver writes", d, c)
+		}
+	}
+}

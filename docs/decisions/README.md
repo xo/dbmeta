@@ -9,7 +9,7 @@ means an agent or a peer session suggested it and a maintainer has not confirmed
 "Open" means nobody has chosen yet. A decision that changes an earlier one
 says so in its status, as "Amends D50", and the earlier one says it back, as
 "Amended by D111". Read the status before the decision.
-147 of them amend or replace an earlier one, and a decision read without its
+148 of them amend or replace an earlier one, and a decision read without its
 amendment is worse than no decision.
 
 A new decision gets the next number and a file of its own. Add its row here.
@@ -292,7 +292,7 @@ file.
 | [D271](D271-a-cluster-node-gets-a-higher-process-limit.md) | A cluster node gets a higher process limit | Amends D269 |
 | [D272](D272-a-function-or-an-operator-is-matched-by-the-types-of-its-arguments.md) | A function or an operator is matched by the types of its arguments | Decided |
 | [D273](D273-a-statement-that-describes-a-result-is-built-here-and-run-by-the-caller.md) | A statement that describes a result is built here and run by the caller | Amends D56, amended by D274 |
-| [D274](D274-a-dump-is-built-here-as-statements-and-run-by-the-client.md) | A dump is built here as statements and run by the client | Amends D5, D56 and D273, amended by D310 |
+| [D274](D274-a-dump-is-built-here-as-statements-and-run-by-the-client.md) | A dump is built here as statements and run by the client | Amends D5, D56 and D273, amended by D310 and D331 |
 | [D275](D275-dump-names-the-types-of-dbimp-and-imports-none-of-them.md) | dump names the types of dbimp and imports none of them | Decided |
 | [D276](D276-the-mysql-model-reads-what-a-dump-needs-of-a-column-and-a-key.md) | The MySQL model reads what a dump needs of a column and a key | Decided |
 | [D277](D277-databases-whose-image-fails-to-pull-are-not-in-ci.md) | Databases whose image fails to pull are not in CI | Amends D40, D42 and D119 |
@@ -349,3 +349,4 @@ file.
 | [D328](D328-a-sql-server-table-function-has-its-columns-as-table-rows.md) | A SQL Server table function has its columns as table rows | Decided |
 | [D329](D329-a-dialect-says-which-names-are-reserved.md) | A dialect says which names are reserved | Amends D143 |
 | [D330](D330-the-image-pins-moved-on-2026-12-14.md) | The image pins moved on 2026-12-14 | Decided |
+| [D331](D331-a-dialect-says-that-its-driver-is-read-only.md) | A dialect says that its driver is read only | Amends D274 |

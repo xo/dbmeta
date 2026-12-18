@@ -97,6 +97,7 @@ func init() {
 		// dbimp's driver writes each argument into the statement as a
 		// literal, because Drill binds no parameter.
 		Placeholder:    func(int) string { return "?" },
+		ReadOnly:       true,
 		VersionQuery:   versionQuery,
 		VersionColumns: 1,
 		ParseVersion:   parseVersion,

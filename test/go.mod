@@ -15,7 +15,7 @@ require (
 	github.com/nakagami/firebirdsql v0.9.25
 	github.com/vertica/vertica-sql-go v1.4.0
 	github.com/xo/cassandra v0.3.0
-	github.com/xo/dbimp v0.26.2
+	github.com/xo/dbimp v0.28.0
 	github.com/xo/dbmeta v0.55.8
 	github.com/xo/dburl v0.61.0
 	github.com/xo/oracle v0.4.4
