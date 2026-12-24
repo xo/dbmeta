@@ -23,8 +23,8 @@ A word counts as reserved when `CREATE TABLE t (word int)` is refused, or the pr
 | Product | Words | Source of the candidates | Releases measured |
 | --- | --- | --- | --- |
 | PostgreSQL | 101 | `pg_get_keywords()` | 14.24 and 19.0 |
-| MySQL and MariaDB | 283 | `information_schema.KEYWORDS` | MySQL 9.7.2, MariaDB 10.11.19 and 11.8.9 |
-| Oracle | 109 | `V$RESERVED_WORDS` | 21c (21.3) |
+| MySQL and MariaDB | 287 | `information_schema.KEYWORDS` | MySQL 9.7.2, MariaDB 10.11.19, 11.8.9, 13.0.2 and 13.1.2 |
+| Oracle | 110 | `V$RESERVED_WORDS` | 11g (11.2) and 21c (21.3) |
 | SQL Server | 179 | the Microsoft documentation | 2019 and 2022 |
 | SQLite | 58 | the SQLite documentation | 3.53.4 and 3.54.1 |
 | Firebird | 206 | the strings of the engine library, and `RDB$KEYWORDS` from 5.0 | 3.0.14 and 4.0.7 |
@@ -32,7 +32,9 @@ A word counts as reserved when `CREATE TABLE t (word int)` is refused, or the pr
 
 PostgreSQL refuses exactly the categories R (reserved) and T (reserved, can be a function or type) of `pg_get_keywords()`. It accepts C and U as a column name. The only difference between 14 and 19 is SYSTEM_USER, which arrived in 16.
 
-MySQL and MariaDB share one dialect and one `Info`, so the list is the union of the two. MySQL 9.7 reserves 264 words and MariaDB 11.8 reserves 247. Each reserves words that the other accepts. MySQL alone reserves DATABASE, SCHEMA, ROW, FUNCTION and WINDOW. MariaDB alone reserves OFFSET, RETURNING and VECTOR. MariaDB 10.11 reserves MASTER_SSL_VERIFY_SERVER_CERT and 11.8 does not. Quoting a word that did not need it is harmless and leaving one bare is an error, so a word that any release reserves is in the list. A version gate needs the version of the server, and a client that asks has no connection, so there is none. MariaDB 11.8 and 10.11 list their keywords in `information_schema.KEYWORDS` and have no RESERVED column.
+MySQL and MariaDB share one dialect and one `Info`, so the list is the union of the two. MySQL 9.7 reserves 264 words and MariaDB 11.8 reserves 247. Each reserves words that the other accepts. MySQL alone reserves DATABASE, SCHEMA, ROW, FUNCTION and WINDOW. MariaDB alone reserves OFFSET, RETURNING and VECTOR. MariaDB 10.11 reserves MASTER_SSL_VERIFY_SERVER_CERT and 11.8 does not. Quoting a word that did not need it is harmless and leaving one bare is an error, so a word that any release reserves is in the list. A version gate needs the version of the server, and a client that asks has no connection, so there is none. MariaDB 13.0 reserves TO_DATE, and the other releases accept it. MariaDB 11.8 and 10.11 list their keywords in `information_schema.KEYWORDS` and have no RESERVED column.
+
+Oracle 11g and 21c each refuse 109 words. 11g refuses PRIVILEGES and accepts EXCEPT, and 21c does the opposite, so the list holds both.
 
 SQLite accepts most keywords as a name, because its parser falls back to an identifier. Neither driver compiles `PRAGMA keyword_list`, so the candidates are the words of the documentation.
 
@@ -41,6 +43,8 @@ SQL Server has no catalog of keywords. Its documentation lists the Transact-SQL 
 ## What was not measured
 
 MySQL 8.4, Oracle 19c and 23ai, SQL Server 2017 and 2025, and Firebird 5.0 were not measured when the lists were written, because a container of each existed and another session owned it. A test runs against any of them with `dbrun test`.
+
+On 2026-12-25 the test passed on every MariaDB, MySQL and Oracle release of the Tested and Nightly tiers, which includes MySQL 8.4, Oracle 23ai and Oracle 26ai. That run added TO_DATE for MariaDB 13.0 and PRIVILEGES for Oracle 11g. Oracle 19c, SQL Server 2017 and 2025, and Firebird 5.0 are left.
 
 Every other dialect of the root list answers false. `docs/BACKLOG.md` holds the follow up.
 

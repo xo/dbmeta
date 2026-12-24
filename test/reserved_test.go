@@ -233,8 +233,9 @@ func TestReservedSQLite(t *testing.T) {
 
 // mysqlOnly are the words that MySQL 9.7 reserves and MariaDB 10.11 and 11.8
 // accept as a column. mariaDBOnly are the words that either MariaDB release
-// reserves and MySQL 9.7 accepts. The list holds both, so the other product
-// accepts each word. See D329.
+// reserves and MySQL 9.7 accepts, and TO_DATE, which only MariaDB 13.0
+// reserves. The list holds both, so the other product accepts each word.
+// See D329.
 var (
 	mysqlOnly = strings.Fields(`CUBE CUME_DIST DATABASE DENSE_RANK EMPTY EXTERNAL FIRST_VALUE FUNCTION GENERATED GET GROUPING GROUPS
 IO_AFTER_GTIDS IO_BEFORE_GTIDS JSON_TABLE LAG LAST_VALUE LATERAL LEAD LIBRARY NTH_VALUE NTILE OF
@@ -242,7 +243,7 @@ OPTIMIZER_COSTS OPTION PERCENT_RANK QUALIFY RANK ROW ROW_NUMBER SCHEMA STORED SY
 	mariaDBOnly = strings.Fields(`CURRENT_ROLE DELETE_DOMAIN_ID DO_DOMAIN_IDS IGNORE_DOMAIN_IDS MASTER_DEMOTE_TO_REPLICA
 MASTER_DEMOTE_TO_SLAVE MASTER_SSL_VERIFY_SERVER_CERT OFFSET PAGE_CHECKSUM PARSE_VCOL_EXPR PORTION
 REF_SYSTEM_ID RETURNING SQL_AFTER_GTIDS SQL_BEFORE_GTIDS STATS_AUTO_RECALC STATS_PERSISTENT
-STATS_SAMPLE_PAGES VECTOR`)
+STATS_SAMPLE_PAGES TO_DATE VECTOR`)
 )
 
 // TestReservedMySQL compares the list with information_schema.KEYWORDS, whose
@@ -338,6 +339,8 @@ func TestReservedOracle(t *testing.T) {
 	}
 	reservedProbe{
 		dialect: dbmeta.Oracle,
+		// 11g refuses PRIVILEGES and accepts EXCEPT, and 21c does the opposite.
+		elsewhere: elsewhere("another release reserves it", []string{"EXCEPT", "PRIVILEGES"}),
 		words: func(ctx context.Context, db *sql.DB) ([]string, error) {
 			return column(ctx, db, `select keyword from v$reserved_words`)
 		},

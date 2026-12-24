@@ -305,11 +305,10 @@ D317 and D324.
 
 ### Measure the reserved words on the releases that were not run
 
-D329 measured the lists on PostgreSQL 14 and 19, MySQL 9.7, MariaDB 10.11, 11.8
-and 13.1, Oracle 21c, SQL Server 2019 and 2022, SQLite, Firebird 3.0 and 4.0, and
-SAP HANA 2.00.082. It did not run MySQL 8.4, Oracle 19c, 23ai and 26ai, SQL
-Server 2017 and 2025, or Firebird 5.0. MariaDB 13.1 found three words that the
-first two MariaDB releases did not, so a release that was not run can differ.
+D329 records the releases that the lists were measured on. Oracle 19c, SQL Server
+2017 and 2025, and Firebird 5.0 were not run. MariaDB 13.0 and 13.1 and Oracle 11g
+each found words that the first releases did not, so a release that was not run
+can differ.
 Run `TestReserved*` in the `test` module on each, add the words it refuses, and
 record the release in `docs/decisions/D329-a-dialect-says-which-names-are-reserved.md`.
 
