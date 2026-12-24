@@ -350,3 +350,4 @@ file.
 | [D329](D329-a-dialect-says-which-names-are-reserved.md) | A dialect says which names are reserved | Amends D143 |
 | [D330](D330-the-image-pins-moved-on-2026-12-14.md) | The image pins moved on 2026-12-14 | Decided |
 | [D331](D331-a-dialect-says-that-its-driver-is-read-only.md) | A dialect says that its driver is read only | Amends D274 |
+| [D332](D332-a-pushed-tag-publishes-the-release.md) | A pushed tag publishes the release | Decided |

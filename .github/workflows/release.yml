@@ -1,0 +1,41 @@
+# Publishes a GitHub release when a version tag is pushed.
+#
+# The release takes the name of the tag as its title, and the message of the
+# tag as its notes. dbmeta is a library, so there is nothing to build and
+# nothing to upload. It does not wait for the Test workflow, so push the tag
+# after CI passes on its commit. See D332 and CONTRIBUTING.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publish the release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Publish
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The checkout can replace an annotated tag with its commit, which
+          # loses the notes, so fetch the tag itself.
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          if [ "$(git cat-file -t "refs/tags/$TAG")" != tag ]; then
+            echo "$TAG is a lightweight tag, which has no notes to publish"
+            exit 1
+          fi
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-from-tag

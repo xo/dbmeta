@@ -13,7 +13,7 @@ imports it, for Claude Code.
 
 [`docs/decisions/`](docs/decisions/) holds every decision this project has made,
 one file each, with the reasoning and what was rejected. The index in
-[`docs/decisions/README.md`](docs/decisions/README.md) lists all 331 with their
+[`docs/decisions/README.md`](docs/decisions/README.md) lists all 332 with their
 status. Read the status: 148 of them amend or replace an earlier one.
 
 Do not decide an open question on your own. The open questions are at the end
@@ -96,6 +96,21 @@ on a link, and it fails when the two folders differ. See D89.
 
 `.claude/settings.local.json` holds the Claude Code permissions of one person.
 The root `.gitignore` ignores it.
+
+## Publishing a release
+
+A maintainer decides when to release. Push the commit first, and wait until CI
+passes on it. Then write the notes to a file and make an annotated tag:
+
+```bash
+git tag -a --cleanup=whitespace -F notes.md vX.Y.Z
+git push origin vX.Y.Z
+```
+
+The push starts `.github/workflows/release.yml`, which publishes the release
+with the message of the tag as its notes. Without `--cleanup=whitespace`, git
+removes each line that starts with `#`, which includes a Markdown heading. See
+D332.
 
 ## What the reviewer will ask
 
