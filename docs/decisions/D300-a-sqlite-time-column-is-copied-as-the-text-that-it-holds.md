@@ -26,3 +26,8 @@ does. The SQLite fixture has a table `stamps` with a date, a date and a time wit
 zone, a number and a date from before the offsets of today. The MySQL fixture has a table
 `stamps` with a value in the hour that New York skips, and the round trip with `loc=Local`
 in three zones finds no change there.
+
+`TestRowsMoveBetweenDialectsInOtherZones` moves rows between SQLite and DuckDB in the same two
+zones. It was added on 2026-12-25, after `TestRowsMoveBetweenDialects` failed on a machine that is
+not in UTC. The dump was correct. The test read the SQLite columns with a statement of its own and
+not with the one of the loader, so the driver moved the times.

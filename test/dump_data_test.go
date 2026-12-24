@@ -125,8 +125,37 @@ func snapshotOf(t *testing.T, side crossSide, db *sql.DB, filter dump.Filter) *d
 // two forms, with literals and with placeholders, runs them, and requires the
 // same rows. The same dialect is tried too.
 func TestRowsMoveBetweenDialects(t *testing.T) {
+	rowsMove(t, crossSides())
+}
+
+// TestRowsMoveBetweenDialectsInOtherZones moves the rows between the products that need no
+// server, in zones that are not UTC. The SQLite driver reads a time in the zone of the
+// machine, and a machine in UTC never shows a value that moved. See D300.
+func TestRowsMoveBetweenDialectsInOtherZones(t *testing.T) {
+	var sides []crossSide
+	for _, s := range baseCrossSides() {
+		if s.name == "sqlite3" || s.name == "duckdb" {
+			sides = append(sides, s)
+		}
+	}
+	for _, name := range []string{"Asia/Jakarta", "America/New_York"} {
+		loc, err := time.LoadLocation(name)
+		if err != nil {
+			t.Skipf("no zone %s: %v", name, err)
+		}
+		t.Run(name, func(t *testing.T) {
+			saved := time.Local
+			time.Local = loc
+			t.Cleanup(func() { time.Local = saved })
+			rowsMove(t, sides)
+		})
+	}
+}
+
+// rowsMove moves the rows from each side to each side, in the two forms.
+func rowsMove(t *testing.T, sides []crossSide) {
+	t.Helper()
 	policy := dump.Policy{Default: dump.Allow{Lossy: true}}
-	sides := crossSides()
 	for _, src := range sides {
 		for _, dst := range sides {
 			// The index of PostgreSQL and of DuckDB keeps the schema in its definition,
@@ -187,6 +216,11 @@ func rowsOf(t *testing.T, db *sql.DB, side crossSide, role, table string, kinds 
 	cols := "id, name, active"
 	if table == "item" {
 		cols = "id, owner_id, price, qty, note, made, born, data"
+		if side.dialect == dbmeta.SQLite3 {
+			// The driver moves a time to the zone of the machine, so read the text that
+			// SQLite holds. See D300.
+			cols = "id, owner_id, price, qty, note, CAST(made AS TEXT), CAST(born AS TEXT), data"
+		}
 	}
 	var lines []string
 	for _, row := range readCells(t, db, "SELECT "+cols+" FROM "+side.table(role, table)+" ORDER BY id") {
@@ -210,6 +244,12 @@ func moveRows(t *testing.T, srcDB, dstDB *sql.DB, snap *dump.Snapshot, src, dst 
 	// The loader names the table in the snapshot, which is renamed, so the read
 	// is written for the product directly.
 	query := "SELECT " + strings.Join(l.Columns(), ", ") + " FROM " + src.table("src", table) + " ORDER BY " + l.Columns()[0]
+	if src.dialect == dbmeta.SQLite3 {
+		// The columns come from the loader, which reads a time as the text that SQLite
+		// holds, as a client does. See D300.
+		cols, _, _ := strings.Cut(l.SelectAll(), " FROM ")
+		query = cols + " FROM " + src.table("src", table) + " t ORDER BY " + l.Columns()[0]
+	}
 	cells := readCells(t, srcDB, query)
 	// A statement that lets an INSERT number an identity column holds for one
 	// connection, so the whole table goes through one.

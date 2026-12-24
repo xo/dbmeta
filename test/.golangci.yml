@@ -151,7 +151,7 @@ linters:
           - tagliatelle
       # The test sets the zone of the machine on purpose, because a driver that reads a time
       # in that zone moves a value, and a machine in UTC never shows it (D300).
-      - path: dump_fixture_test.go
+      - path: dump_(fixture|data)_test.go
         linters:
           - gosmopolitan
       # Elasticsearch writes open_contexts, and the test reads it.
