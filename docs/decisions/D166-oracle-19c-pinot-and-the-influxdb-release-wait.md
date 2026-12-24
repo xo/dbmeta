@@ -15,7 +15,7 @@ Verified, and D59 holds its last measurement, on the same go-ora commit.
 
 Apache Pinot gets no model for now. Its catalog is only in the Controller's
 REST API, and a model needs a driver that answers metadata statements from
-it. The maintainers chose not to do that work now. He will consider a generic SQL layer
+it. The maintainers chose not to do that work now. They will consider a generic SQL layer
 that answers what a product does not, such as SHOW TABLES or DESCRIBE, but it
 is not a priority.
 

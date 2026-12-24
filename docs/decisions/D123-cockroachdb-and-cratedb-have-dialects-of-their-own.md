@@ -5,7 +5,7 @@ Status: Amends D112 and D118.
 ## The decision
 
 The maintainers decided on 2026-09-29 that CrateDB is reached as a PostgreSQL wire
-compatible product, with pgx, and that dbimp writes no CrateDB driver. He
+compatible product, with pgx, and that dbimp writes no CrateDB driver. They
 asked for dbmeta to read the PostgreSQL wire compatible products, CockroachDB
 first and then CrateDB.
 

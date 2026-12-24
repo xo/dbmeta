@@ -24,7 +24,7 @@ catalog is a set of system procedures. Three facts together stop a `Stmt`.
    `ErrUnknownParam`, and `@@` is not an escape.
 3. A walk is allowed for Impala, InfluxQL, Elasticsearch and OpenSearch alone
    (D146, D159, D175). A walk of one statement for each kind answers, and
-   it needs a maintainer to widen those decisions. He chose not to.
+   it needs a maintainer to widen those decisions. The maintainers chose not to.
 
 The Go driver is not the cause. `github.com/VoltDB/voltdb-client-go` v1.0.18 is
 the package dburl names for the scheme voltdb. It is not a dbimp driver. It

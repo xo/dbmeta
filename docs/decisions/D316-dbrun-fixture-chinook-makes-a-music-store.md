@@ -33,7 +33,7 @@ its rows against upstream, counts the foreign keys and lists the columns of
 
 Upstream is https://github.com/lerocha/chinook-database, version 1.4.5, at
 the commit that `test/cmd/dbrun/chinook/convert/chinook.py` names. Its license
-is MIT, with the copyright of Luis Rocha. The license is in
+is MIT. The license, with its copyright line, is in
 `test/cmd/dbrun/chinook/LICENSE`, and the first lines of every SQL file name
 the project, the version and the commit.
 

@@ -311,4 +311,4 @@ qualified now. No other fixture step was wrong.
 - A memory optimized table in the fixture.
 - Windows machines for the old SQL Server releases, and Oracle 18c and 19c.
 - SQL Server 2025 ran after `dbrun` made the container again as mine, because
-  the one that user:ken made was stopped. It was removed with the others.
+  the one that a person made was stopped. It was removed with the others.

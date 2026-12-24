@@ -213,8 +213,8 @@ Two gaps, in opposite directions. One is now closed.
 
 `\ss` is a `usql` command with no `psql` equivalent. It shows column statistics
 values, and `psql` has never had such a command: no `"ss"` has ever appeared in
-`command.c` and `describe.c` has never read `pg_stats`. Jan Was added it to
-`usql` in 2021, implementing it for PostgreSQL from `pg_stats` and for Trino
+`command.c` and `describe.c` has never read `pg_stats`. It was added to
+`usql` in 2021, for PostgreSQL from `pg_stats` and for Trino
 from `SHOW STATS FOR`, and DuckDB gained it later with the same Trino syntax.
 
 `dbmeta.ColumnStats` now answers it. The decision it needed was which shape to

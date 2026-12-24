@@ -519,8 +519,8 @@ none:
 
 Stardog, GraphDB and Volt Active Data do not start without a license file
 that a person downloads, and each vendor gives one only after a signup. A
-coding agent never signs up or downloads one. The maintainers provisions each file, the
-same way he provisions a hosted credential.
+coding agent never signs up or downloads one. The maintainers provision each file, the
+same way they provision a hosted credential.
 
 `dbrun` finds a product's file in the first of two places that has one:
 

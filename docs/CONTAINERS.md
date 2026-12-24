@@ -66,7 +66,7 @@ dbmeta's CI does not run it, and the other repository runs it with
     vendor pushed. CI runs docker, and the Docker on GitHub's runners refuses
     a Docker image manifest of schema 1, which podman still pulls. Such an
     image is copied into `docker.io/usql` with
-    `podman push --format v2s2`, which a maintainer does, because it needs his login
+    `podman push --format v2s2`, which a maintainer does, because it needs their login
     (D100).
 
 ## A new release of a product

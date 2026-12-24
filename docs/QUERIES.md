@@ -10,7 +10,7 @@ that `usql` happened to model at the start.
 ## How the numbers were produced
 
 Everything here was measured from the PostgreSQL source, not recalled. The
-checkout is at `/home/ken/src/postgres`, at `REL_19_BETA1-1062-gd9de60c5e47` on
+checkout is a local one, at `REL_19_BETA1-1062-gd9de60c5e47` on
 `master`, which is release 20 under development.
 
 The `psql` side is `src/bin/psql/describe.c`, 7400 lines. The
@@ -168,7 +168,7 @@ rule to a judgment. Against release 20 it gives a floor of release 10.
 This does not overturn D20. The maintainers decided 9.6 knowing it cost roughly five times
 the version work, and the argument that PostgreSQL is the specification still
 holds. What has changed is that the cost is now also a fidelity cost, not only
-an effort cost. That is new information and it belongs in front of him.
+an effort cost. That is new information and it belongs in front of the maintainers.
 
 ## Part 3. Where the version cost sits
 

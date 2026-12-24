@@ -3,7 +3,7 @@
 Status: Decided.
 
 The maintainers decided on 2026-09-29 that Netezza is out of scope and is removed. As far
-as he can tell it was never tested, nobody uses it, and there is no copy of it
+as they can tell it was never tested, nobody uses it, and there is no copy of it
 to test with.
 
 IBM publishes no container image of Netezza. Its only local option is the

@@ -186,7 +186,7 @@ file.
 | [D164](D164-surrealdb-maps-a-namespace-to-a-catalog-and-a-field-to-a.md) | SurrealDB maps a namespace to a catalog and a defined field to a column | Amended by D168 and D192 |
 | [D166](D166-oracle-19c-pinot-and-the-influxdb-release-wait.md) | Oracle 19c, Pinot and the InfluxDB release wait | Amends D157 |
 | [D167](D167-the-dsn-is-what-sql-open-takes-and-api-is-the-http-address.md) | The DSN is what sql.Open takes, and api is the HTTP address | Amends D160 |
-| [D168](D168-ken-reviews-the-six-dialects-of-2026-10-01.md) | A maintainer reviews the six dialects of 2026-10-01 | Amends D163 and D164 |
+| [D168](D168-a-maintainer-reviews-the-six-dialects-of-2026-10-01.md) | A maintainer reviews the six dialects of 2026-10-01 | Amends D163 and D164 |
 | [D169](D169-each-pattern-and-open-move-from-usql.md) | Each, Pattern and Open move from usql | Decided |
 | [D170](D170-influxdb-3-answers-triggers-from-the-processing-engine.md) | InfluxDB 3 answers Triggers from the processing engine | Amends D152 |
 | [D171](D171-druid-maps-a-datasource-to-a-table-and-reads-information-schema.md) | Druid maps a datasource to a table and reads INFORMATION_SCHEMA | Decided |

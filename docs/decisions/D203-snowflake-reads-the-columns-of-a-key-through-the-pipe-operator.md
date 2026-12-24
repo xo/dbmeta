@@ -92,7 +92,7 @@ type, `dbmeta.Derived`, and `Binding.Derived` lists values that the binding
 computes from the arguments and that a caller cannot pass. A statement reads one
 as `@scope`, and `bind` asks the dialect's `Literal` to write it. Only Snowflake
 uses it. This is an addition to the root API and is not in any decision before
-this one, so a maintainer must say if it is the shape he wants. The alternative was
+this one, so a maintainer must say if it is the shape they want. The alternative was
 `Binding.Walk`, which makes `Build` fail for two kinds.
 
 `keyScope` computes the scope, and the Snowflake `Literal` writes a scope as it

@@ -381,7 +381,7 @@ The version gates are the work, not a detail. `psql` writes one query and
 switches fragments on the integer server version. D8 does the same: each gate
 becomes a version fragment in the one model.
 
-The local checkout at `/home/ken/src/postgres` sits at
+The local checkout sits at
 `REL_19_BETA1-1062-gd9de60c5e47` on `master`, which is release 20 under
 development. The installed client is 18.6.
 

@@ -88,7 +88,7 @@ A collection with a rule has one constraint of the type `check`, with an
 empty name, because a rule has none. Its definition is the whole schema as
 JSON: the rule, the level, the message of a refused write and the type. A
 rule is a check on the whole document rather than on named columns, so
-`ConstraintColumns` is not answered, as on ClickHouse. If the maintainers holds this to
+`ConstraintColumns` is not answered, as on ClickHouse. If the maintainers hold this to
 be a stretch, `Constraints` is left unanswered and the model answers 4.
 
 ## What is not answered, and why

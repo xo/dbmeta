@@ -3,7 +3,7 @@
 Status: Amends D50.
 
 The maintainers decided on 2026-09-27 that a large project keeps each decision in a file
-of its own. He said that a markdown file many thousands of lines long is not
+of its own. They said that a markdown file many thousands of lines long is not
 readable. `docs/PLAN.md` held all 109 decisions in 7,979 lines and 397 KB,
 which is about 100,000 tokens, while the median decision is 59 lines.
 

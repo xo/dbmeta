@@ -79,7 +79,7 @@ Staged. Gemini proposed a Hosted tier and a flag that
 lists only the services with credentials. DeepSeek said the tiers already
 answer it, because CI builds its matrix from the Tested tier, which no hosted
 service is in. A fork with no secrets therefore sees nothing new, and a
-service can move to Nightly later if the maintainers gives CI a secret for it.
+service can move to Nightly later if the maintainers give CI a secret for it.
 
 ## What is tested
 
