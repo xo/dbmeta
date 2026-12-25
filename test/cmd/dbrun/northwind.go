@@ -160,8 +160,10 @@ func northwindPrepare(ctx context.Context, t target) error {
 		return runSteps(ctx, dsn, dialectDriver(t), oracleNorthwindPrepare())
 	case dbmeta.MySQL:
 		return runSteps(ctx, dsn, dialectDriver(t), []string{
-			"DROP DATABASE IF EXISTS " + northwindDatabase,
+			// hr goes first, because hr.staff has a foreign key to
+			// northwind.employees and the server refuses to drop that table.
 			"DROP DATABASE IF EXISTS hr",
+			"DROP DATABASE IF EXISTS " + northwindDatabase,
 			"DROP ROLE IF EXISTS northwind_reader",
 			"CREATE DATABASE " + northwindDatabase + " CHARACTER SET utf8mb4",
 		})
