@@ -9,7 +9,7 @@ means an agent or a peer session suggested it and a maintainer has not confirmed
 "Open" means nobody has chosen yet. A decision that changes an earlier one
 says so in its status, as "Amends D50", and the earlier one says it back, as
 "Amended by D111". Read the status before the decision.
-151 of them amend or replace an earlier one, and a decision read without its
+152 of them amend or replace an earlier one, and a decision read without its
 amendment is worse than no decision.
 
 A new decision gets the next number and a file of its own. Add its row here.
@@ -246,12 +246,12 @@ file.
 | [D225](D225-the-bigquery-and-cosmos-entries-follow-the-drivers-of-dbimp.md) | The BigQuery and Cosmos DB entries follow the drivers of dbimp | Amends D118, amended by D228 |
 | [D226](D226-bigquery-reads-the-schemas-and-the-grants-on-the-dataset.md) | BigQuery reads the schemas and the grants on the dataset | Amends D220 |
 | [D227](D227-the-athena-dialect-is-athena.md) | The Athena dialect is athena | Amends D222 |
-| [D228](D228-cosmos-gets-a-model-that-reads-the-hosted-account.md) | Cosmos DB gets a model that reads the hosted account | Amends D223 and D225, amended by D229 and D233 |
+| [D228](D228-cosmos-gets-a-model-that-reads-the-hosted-account.md) | Cosmos DB gets a model that reads the hosted account | Amends D223 and D225, amended by D229, D233 and D336 |
 | [D229](D229-the-hosted-tests-move-to-the-drivers-of-dbimp-and-spanner-stays-on-go-sql-spanner.md) | The hosted tests move to the drivers of dbimp and Spanner stays on go-sql-spanner | Amends D154, D220, D222, D224 and D228, amended by D231 |
 | [D230](D230-the-common-facts-of-the-usql-drivers-move-here.md) | The common facts of the usql drivers move here | Amends D143 |
 | [D231](D231-hosted-spanner-tests-use-the-driver-of-dbimp-and-omni-has-its-own-binary.md) | Hosted Spanner tests use the driver of dbimp and Omni has its own binary | Amends D229 and D154 |
 | [D232](D232-redshift-reads-table-size-and-rows-only-on-request.md) | Redshift reads table size and rows only on request | Amends D207 and D212 |
-| [D233](D233-cosmos-answers-five-more-kinds-from-the-new-dbimp-statements.md) | Cosmos DB answers five more kinds from the new dbimp statements | Amends D228 |
+| [D233](D233-cosmos-answers-five-more-kinds-from-the-new-dbimp-statements.md) | Cosmos DB answers five more kinds from the new dbimp statements | Amends D228, amended by D336 |
 | [D234](D234-the-exasol-tests-use-the-driver-of-dbimp.md) | The Exasol tests use the driver of dbimp | Amends D154 and D87 |
 | [D235](D235-the-image-pins-moved-on-2026-10-22.md) | The image pins moved on 2026-10-22 | Decided |
 | [D236](D236-dbrun-cli-launches-the-native-client.md) | dbrun cli launches the native client | Decided, amended by D270 |
@@ -354,3 +354,4 @@ file.
 | [D333](D333-the-pins-that-waited-are-settled-and-the-nightly-run-loads-fixtures.md) | The pins that waited are settled, and the nightly run loads fixtures | Amends D330 |
 | [D334](D334-syntax-says-which-dialects-nest-block-comments.md) | Syntax says which dialects nest block comments | Amends D143 |
 | [D335](D335-a-firebird-default-is-the-value-alone.md) | A Firebird default is the value alone | Amends D304 |
+| [D336](D336-cosmos-reads-the-id-and-the-partition-key-as-columns.md) | Cosmos DB reads the id and the partition key as columns | Amends D228 and D233 |

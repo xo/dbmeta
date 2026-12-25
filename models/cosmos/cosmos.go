@@ -15,7 +15,8 @@
 // requests on the matching resource, and every statement here is one of them.
 // D223 first left Cosmos DB without a model because the driver sent no such
 // request, D228 built the model when it did, and D233 completes it with the
-// five statements that dbimp added for this purpose.
+// five statements that dbimp added for this purpose. D336 adds the columns, from
+// a statement of dbimp v0.29.0.
 //
 // A statement names no database and no container. The driver takes both from
 // the path of the URL, as cosmos://x:key@account.documents.azure.com/database
@@ -38,7 +39,7 @@
 //
 // # What it answers
 //
-// 15 of the 80. Databases, schemas, tables, indexes, index columns,
+// 16 of the 80. Databases, schemas, tables, columns, indexes, index columns,
 // constraints, constraint columns, partitioned tables, partitions, functions,
 // triggers, roles, privileges, settings and the current schema. Every one is an
 // analogue, and docs/COVERAGE.md says why. A database is a database and also a
@@ -52,10 +53,14 @@
 // functions. A user is a role, a permission is a privilege, and a throughput
 // offer is a setting. The database that the URL names is the current schema.
 //
-// The rest is absent. A document has no declared attribute, so there is no
-// column, and sampling documents is a read of the data, which D47 does not
-// allow. The service has no current user, because a key is not a user. See
-// D233.
+// The columns of a container are its id and the paths of its partition key, which
+// together identify a document. They are the only attributes that a container
+// declares, so Columns does not list every attribute of its documents. Sampling
+// documents is a read of the data, which D47 does not allow. A name that starts
+// with a slash is a nested path, such as /address/city. See D336.
+//
+// The rest is absent. The service has no current user, because a key is not a
+// user. See D233.
 //
 // # The version
 //

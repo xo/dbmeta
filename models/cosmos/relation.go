@@ -118,6 +118,38 @@ const indexName = "indexing_policy"
 // containerType is the type of a container, as Table.Type spells it.
 const containerType = "container"
 
+// attribute returns the name of the attribute that path names, such as pk for
+// /pk. A nested path, such as /address/city, and a path with a quoted part stay
+// whole, with the slash in front. So a name that starts with a slash is a path,
+// and a client cannot write to it as if it were an attribute.
+func attribute(path string) string {
+	name := strings.TrimPrefix(path, "/")
+	if strings.ContainsAny(name, `/"`) {
+		return path
+	}
+	return name
+}
+
+// documentColumn makes the column of one path that identifies a document.
+//
+// The id is the first column. A path of the partition key has its position in the
+// key, counted from 2. The driver gives /id one row when it is also in the key,
+// so a key that holds /id before its last path leaves a gap in the ordinals.
+func documentColumn(r row) dbmeta.Column {
+	v := dbmeta.Column{
+		Schema:     r.text("database"),
+		Table:      r.text("container"),
+		Name:       attribute(r.text("path")),
+		Ordinal:    int(r.number("partition_key_position").V) + 2,
+		Nullable:   true,
+		PrimaryKey: true,
+	}
+	if isID, _ := r["document_id"].(bool); isID {
+		v.Ordinal, v.DataType, v.Nullable = 1, "string", false
+	}
+	return v
+}
+
 func registerRelations() {
 	// \l. A Cosmos DB database holds containers, users and permissions. The
 	// feed of databases has no owner, no encoding, no collation and no size.
@@ -176,6 +208,31 @@ func registerRelations() {
 				Type:    containerType,
 				Options: containerOptions(r),
 			}, err
+		},
+	})
+
+	// The columns of \d. The statement lists the paths that identify a document,
+	// which are the id and the partition key. They are the only attributes that a
+	// container declares, and together they are the key, so each is in the primary
+	// key. No document is read. The service says that an id is a string and declares
+	// no type for a path of the partition key, so DataType is empty for one. A
+	// document can leave such a path out, so it is nullable. See D336.
+	dbmeta.Columns.Register(dbmeta.Cosmos, &dbmeta.Binding[dbmeta.Column]{
+		Stmt: catalog("$document_key_paths"),
+		Fields: []dbmeta.Field{
+			field("database", "the database that the URL names. It is the schema"),
+			field("container", "the name of the container"),
+			field("path", "/id, or a path of the partition key, such as /pk or /address/city. A nested path keeps its slashes as the name of the column"),
+			field("document_id", "true for the path /id, which every document has"),
+			field("partition_key_position", "the position of the path in the partition key, from 0, and absent for a path that is not in it"),
+			field("partition_key_kind", "the kind of the partition key, such as Hash or MultiHash, and absent for a path that is not in it"),
+		},
+		Params: containerFilters("column"),
+		Keep: keep(func(v dbmeta.Column) string { return v.Schema }, func(v dbmeta.Column) string { return v.Table },
+			func(v dbmeta.Column) string { return v.Name }),
+		Scan: func(rows *sql.Rows) (dbmeta.Column, error) {
+			r, err := scanRow(rows)
+			return documentColumn(r), err
 		},
 	})
 

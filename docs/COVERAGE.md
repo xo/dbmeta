@@ -74,7 +74,7 @@ rather than reading one.
 | `models/bigquery` | 18 | 80 | the hosted Google BigQuery service, which has no release, in the GoogleSQL dialect, with the driver of dbimp (D220, D226, D229) |
 | `models/athena` | 8 | 80 | the hosted Amazon Athena service, which has no release that SQL reads, in the Trino based dialect of engine version 3, with the driver of dbimp, which binds with ExecutionParameters (D222, D229) |
 | `models/databricks` | 17 | 80 | the hosted Databricks SQL service on Unity Catalog, which reports the release of its SQL channel, 2026.38, with the driver of dbimp (D224, D229) |
-| `models/cosmos` | 15 | 80 | the hosted Azure Cosmos DB account with the API for NoSQL, which has no release, with the driver of dbimp. A statement is a SELECT against one of twelve reserved names that the driver answers with REST requests. The five newest need the dbimp tag after v0.19.0 (D228, D233) |
+| `models/cosmos` | 16 | 80 | the hosted Azure Cosmos DB account with the API for NoSQL, which has no release, with the driver of dbimp. A statement is a SELECT against one of thirteen reserved names that the driver answers with REST requests. The columns need dbimp v0.29.0 (D228, D233, D336) |
 | `models/maxcompute` | 15 | 80 | the hosted Alibaba Cloud MaxCompute service, which reports the build V59.group_cn.SQL_RC60_hf9, from the project level INFORMATION_SCHEMA, with the driver of Alibaba. The views show a new object after about an hour (D237, D238, D239, D240) |
 | `models/tablestore` | 4 | 80 | the hosted Alibaba Cloud Tablestore service through its SQL feature, which reports the text of `SELECT @@version` and has no catalog a SELECT reads. Tables come from SHOW FULL TABLES (D241). Columns, Indexes and IndexColumns are a walk of DESCRIBE and SHOW INDEX (D242) |
 | `models/avatica` | 24 | 80 | the standalone Avatica server 1.28.0 and 1.29.0, which is Avatica over HSQLDB 2.4.1, from INFORMATION_SCHEMA and the SYSTEM_ views, with dbimp's driver. Phoenix has no model (D186) |
@@ -7070,11 +7070,13 @@ Tables reads the owner from `SCHEMATA`, which is the owner of the schema and is 
 
 ## Azure Cosmos DB
 
-`models/cosmos` answers 15 of the 80, with the API for NoSQL, measured on
+`models/cosmos` answers 16 of the 80, with the API for NoSQL, measured on
 2026-10-11 on the hosted account with the driver of dbimp, `github.com/xo/dbimp/cosmos`.
 That is the driver that dburl v0.50.0 names for the cosmos scheme, so D154 is met. D228
 built the model on v0.17.0 with 10 kinds. D233 adds five kinds from the five statements that
-dbimp wrote for this model. They are in dbimp v0.20.0. D223 left Cosmos DB without a model because the driver then read only
+dbimp wrote for this model. They are in dbimp v0.20.0. D336
+adds the columns, from a statement of dbimp v0.29.0, measured on the emulator alone on
+2026-12-25. D223 left Cosmos DB without a model because the driver then read only
 documents, and D228 builds the model now that the driver reads the catalog.
 
 Cosmos DB is a hosted service with no release, so the tier is Verified and CI never
@@ -7090,7 +7092,7 @@ The SQL of Cosmos DB reads the documents of one container and nothing else, so n
 SELECT reads a catalog. A database, a container, its policies, its scripts, its users
 and its throughput are resources of the REST API. The driver of dbimp answers a
 SELECT against a reserved name with GET requests on the matching resource, and the model
-reads twelve of the names and no other. A statement is
+reads thirteen of the names and no other. A statement is
 `SELECT * FROM "$containers"`, with no list of columns and no LIKE.
 
 | Reserved name | The resource it reads | Request units |
@@ -7106,6 +7108,7 @@ reads twelve of the names and no other. A statement is
 | `$permissions` | `GET /dbs/{db}/users/{u}/permissions` for each user | 2 for each user |
 | `$index_paths` | `GET /dbs/{db}/colls/{c}` | not measured |
 | `$unique_keys` and `$unique_key_paths` | `GET /dbs/{db}/colls/{c}`, one request for each statement | not measured |
+| `$document_key_paths` | `GET /dbs/{db}/colls` | not measured, the same request as `$containers` |
 | `$routines` | `GET .../sprocs` and `GET .../udfs` | not measured |
 | `$partition_key_ranges` | `GET .../pkranges` | 0 |
 | `$session` | no request | 0 |
@@ -7134,7 +7137,7 @@ arrives as a `[]any`, a policy as a `map[string]any` and a number as an `int64`.
 
 ### What it answers
 
-Databases, schemas, tables, indexes, index columns, constraints, constraint columns,
+Databases, schemas, tables, columns, indexes, index columns, constraints, constraint columns,
 partitioned tables, partitions, functions, triggers, roles, privileges, settings and the
 current schema. Every one is an analogue, and the next section says why.
 
@@ -7154,6 +7157,13 @@ joined by a plus sign and the keys joined by a vertical bar, `computed_propertie
 the names, and `full_text` and `vector_embedding` when the policy is set. A setting
 that the container does not have is left out, and `default_ttl` is absent for a
 container with no time to live, which is not a time to live of zero.
+
+The columns of a container are the paths that identify a document: `id` first, and then
+each path of the partition key. All of them are the key, so `PrimaryKey` is true for each. An
+`id` is a string and is never absent. A path of the partition key has no declared type, so
+`DataType` is empty, and it is nullable, because a document can leave it out. A nested path
+keeps its slashes, so the name is `/address/city` and not `city`. No other attribute of a
+document is listed (D336).
 
 The indexing policy is the one index of a container, with the name `indexing_policy`.
 Its type is the indexing mode, `consistent` or `none`. Its options hold `automatic` and
@@ -7250,10 +7260,10 @@ on 2026-10-11:
 
 ### What it cannot answer
 
-50 kinds.
+64 kinds.
 
-- Columns, column statistics and the rest of what needs a column. A document has no
-  declared attribute. A sample of the documents can infer one, and the sample is a read
+- Column statistics and the rest of what needs a full list of columns. Only the attributes
+  of the key are declared. A sample of the documents can infer more, and the sample is a read
   of the data, which D47 does not allow. A computed property is the nearest thing to
   a generated column, and a container has many of them.
 - The current user. The session names the host, the database and the container, and no
@@ -7289,11 +7299,11 @@ refuses a resource that is a database, so a permission is on a container.
 
 ### What the conformance test says
 
-The section of Cosmos DB holds the four containers as tables and nothing else. It is in
-`agreementExcluded`: a document has no column, so there is no column catalog (D228). The
-unique keys, the index paths, the partitions and the routines are read by tests of their
-own, because each statement reads the one container that the URL names (D233). The section
-did not change when the five kinds arrived.
+The section of Cosmos DB holds the four containers as tables, the columns of their keys and
+the two unique keys of `book`. It is in `agreementExcluded`, because a container declares no
+column but the ones of its key, so few lines can agree with a relational database. The
+section was last recorded on the emulator (D336). The unique keys, the index paths, the partitions and the routines are read by tests of their
+own, because each statement reads the one container that the URL names (D233).
 
 ### Which answers depend on who is asking
 

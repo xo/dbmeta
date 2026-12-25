@@ -471,15 +471,20 @@ Verified Community Edition machine `exasol-2025.2.1` was not run on it, and the 
 `exasol@2025` sections of `parity.txt` were edited by hand. Run `dbrun test exasol-2025.2.1` on a
 development machine and read the diff of the goldens.
 
-### Cosmos DB columns that every container has
+### Two tests that fail on ArangoDB and Elasticsearch
 
-dbtpl asked for `id` and each path of the partition key as columns, and for the two together as the
-key, so that it can write to a container. This reads no document, so D47 allows it, and it changes
-what D233 says about columns. It waits for a statement of dbimp that returns one row for each path.
-dbimp wrote one, `$document_key_paths`, and its maintainers have not approved it. The type of
-`id` is a string, and Cosmos DB declares no type for a path of the key. A path can be nested, such as
-`/address/city`, and the driver cannot write to a nested path, so the model must report it as a path
-and not as a plain name.
+A full run of `arangodb-3.12.14` and `elasticsearch-9.5.7` on 2026-12-25 failed in two tests, and a build
+from before that day fails the same way. Both products are Verified, so CI does not show it.
+`TestASourceOnlyDumpReadsATable` copied no row on both products. It writes into PostgreSQL, and `dbrun test`
+started none. Nobody checked if that is the whole cause. `TestQuotingIsMeasured` sends a SELECT to
+ArangoDB, whose language is AQL and has no SELECT.
+
+### Measure the Cosmos DB columns on the hosted account
+
+D336 measured `Columns` on the emulator alone, because the key of the account was not on the
+machine. Run the Cosmos DB tests, `TestConformance` and `TestPrivilegeParity` with the hosted account in
+`DBMETA_COSMOS`, and read the diff of the goldens. The read-only key reads `$containers`, so it
+must read the columns too.
 
 ### Cosmos DB, one index for each entry of the policy
 

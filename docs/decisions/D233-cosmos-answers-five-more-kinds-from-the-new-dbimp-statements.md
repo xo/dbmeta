@@ -1,6 +1,6 @@
 # D233. Cosmos DB answers five more kinds from the new dbimp statements
 
-Status: Amends D228.
+Status: Amends D228, amended by D336.
 
 ## The decision
 

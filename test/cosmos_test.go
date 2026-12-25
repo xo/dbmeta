@@ -5,9 +5,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -295,8 +297,8 @@ func TestCosmosSmoke(t *testing.T) {
 		}
 		ran++
 	}
-	if ran != 15 {
-		t.Errorf("expected the 15 queries the package comment names to run, %d ran", ran)
+	if ran != 16 {
+		t.Errorf("expected the 16 queries the package comment names to run, %d ran", ran)
 	}
 	t.Logf("%d queries ran, %d not supported", ran, unsupported)
 }
@@ -384,6 +386,42 @@ func TestCosmosTables(t *testing.T) {
 	}
 	if got := cosmosAll(t, dbmeta.Tables, m, db, dbmeta.Args{Schema: "no\\_such"}.Map()); len(got) != 0 {
 		t.Errorf("expected no table in a database that is not there, got %+v", got)
+	}
+}
+
+// TestCosmosColumns reads the paths that identify a document of each container as
+// its columns. A container whose partition key is /id has one, and the others have
+// the id and the partition key.
+func TestCosmosColumns(t *testing.T) {
+	db := openCosmos(t)
+	m := setupCosmos(t, db)
+
+	id := dbmeta.Column{Schema: cmfixture.Database, Name: "id", Ordinal: 1, DataType: "string", PrimaryKey: true}
+	want := map[string][]dbmeta.Column{}
+	for container, key := range map[string]string{
+		cmfixture.Author: "", cmfixture.Book: "author_id", cmfixture.Region: "", cmfixture.Shipment: "region_id",
+	} {
+		id.Table = container
+		want[container] = []dbmeta.Column{id}
+		if key != "" {
+			want[container] = append(want[container], dbmeta.Column{
+				Schema: cmfixture.Database, Table: container, Name: key, Ordinal: 2, Nullable: true, PrimaryKey: true,
+			})
+		}
+	}
+	got := map[string][]dbmeta.Column{}
+	for _, v := range cosmosAll(t, dbmeta.Columns, m, db, dbmeta.Args{Schema: cmfixture.Database}.Map()) {
+		got[v.Table] = append(got[v.Table], v)
+	}
+	if !maps.EqualFunc(got, want, slices.Equal[[]dbmeta.Column]) {
+		t.Errorf("expected the columns %+v, got %+v", want, got)
+	}
+	if got := cosmosAll(t, dbmeta.Columns, m, db, dbmeta.Args{Parent: "book", Name: "author%"}.Map()); len(got) != 1 {
+		t.Errorf("expected one column of book for the pattern author%%, got %+v", got)
+	}
+	// The statement lists every container, so it needs none in the URL.
+	if got := cosmosAll(t, dbmeta.Columns, m, cosmosAt(t, ""), nil); len(got) != 6 {
+		t.Errorf("expected 6 columns with no container in the URL, got %+v", got)
 	}
 }
 
@@ -589,7 +627,7 @@ func TestCosmosUnanswered(t *testing.T) {
 		"partitioned_tables": true, "functions": true, "triggers": true,
 		"roles": true, "privileges": true, "settings": true,
 		"index_columns": true, "constraints": true, "constraint_columns": true,
-		"partitions": true, "current_schema": true,
+		"partitions": true, "current_schema": true, "columns": true,
 	}
 	var unanswered int
 	for _, q := range dbmeta.Queries() {
@@ -604,8 +642,8 @@ func TestCosmosUnanswered(t *testing.T) {
 			t.Errorf("%s: expected it to be unsupported on Cosmos DB", q.Name())
 		}
 	}
-	if unanswered != 50 {
-		t.Errorf("expected 50 kinds that are not answered, got %d", unanswered)
+	if unanswered != 64 {
+		t.Errorf("expected 64 kinds that are not answered, got %d", unanswered)
 	}
 
 	// $account answers one row of ten columns, and no kind has a field for a row

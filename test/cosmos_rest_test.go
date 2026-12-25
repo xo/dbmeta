@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -65,6 +66,13 @@ func parseCosmosDSN(dsn string) (*cosmosAccount, error) {
 		base:   "https://" + u.Host,
 		key:    key,
 		client: &http.Client{Timeout: time.Minute},
+	}
+	// The emulator makes its own certificate, and the driver trusts it with the
+	// same query key.
+	if u.Query().Get("insecure") == "true" {
+		a.client.Transport = &http.Transport{
+			TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // only the DSN of the emulator asks for it
+		}
 	}
 	parts := strings.SplitN(strings.Trim(u.Path, "/"), "/", 2)
 	a.database = parts[0]

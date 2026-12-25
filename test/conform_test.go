@@ -749,9 +749,9 @@ func TestConformanceAgreementHolds(t *testing.T) {
 // against their own recorded sections, which is where a real regression in
 // either shows.
 var agreementExcluded = map[string]string{
-	"cosmos": "not relational: a document has no declared attribute, so there is no column" +
-		" catalog, and a container has no key, no constraint and no view that a statement" +
-		" reads, so the section holds the four containers alone (D228)",
+	"cosmos": "not relational: a container declares no attribute but its id and its partition" +
+		" key, so the section holds the four containers, the columns of their keys and the" +
+		" unique keys of one container (D228, D336)",
 	"maxcompute": "no constraint of any kind in a view of INFORMATION_SCHEMA: MaxCompute has no" +
 		" foreign key and no unique constraint, and the primary key of a transactional table is" +
 		" in DESC and in no view, so the section has no constraint line and no column reads a" +
