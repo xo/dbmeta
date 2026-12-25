@@ -98,3 +98,24 @@ func TestChangePasswordNeedsNoDatabase(t *testing.T) {
 		t.Errorf("expected the password in the statement, got %q", got)
 	}
 }
+
+// TestPasswordUserRefuses covers the ways that PasswordUser has no name to give.
+func TestPasswordUserRefuses(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		d    Dialect
+		in   User
+		want error
+	}{
+		{"no model built", Dialect("nosuchdb"), User{Name: "u"}, ErrModelNotBuilt},
+		{"no current user", PostgreSQL, User{}, ErrMissingParam},
+	} {
+		if _, err := c.d.PasswordUser(c.in); !errors.Is(err, c.want) {
+			t.Errorf("%s: expected %v, got %v", c.name, c.want, err)
+		}
+	}
+	if got, err := PostgreSQL.PasswordUser(User{Name: "u"}); err != nil || got != "u" {
+		t.Errorf("expected the name of the user, got %q, %v", got, err)
+	}
+}

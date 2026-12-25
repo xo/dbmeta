@@ -262,9 +262,14 @@ type Info struct {
 	TypeNames func(types []TypeRef) (string, error)
 	// OldPassword says ChangePassword needs PasswordChange.Old: the product
 	// refuses a user's own password change without the current one. SQL
-	// Server is the case. A caller asks for the old password when it is
-	// true. See D143.
+	// Server, Vertica and Exasol are the cases. A caller asks for the old
+	// password when it is true and the user changes its own password. An
+	// administrator that names another user gives none. See D143 and D337.
 	OldPassword bool
+	// PasswordUser returns the name that ChangePassword takes for the user of
+	// the session. Nil when that is User.Name, which is most products. See
+	// [Dialect.PasswordUser] and D337.
+	PasswordUser func(u User) string
 
 	// Syntax is the lexical forms the product's SQL has, for a client that
 	// splits text into statements. See D143.

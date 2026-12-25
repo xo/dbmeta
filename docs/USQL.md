@@ -559,6 +559,14 @@ there is no session state to read. D87 has the rest.
 Every product whose driver in `usql` changes a password has a statement here.
 Netezza was the one other, and it is out of scope (D132). Each one is tested by setting every
 password in `hostilePasswords` on a real server and logging in with it (D127).
+
+When a person names no user, the name comes from `CurrentUser` through `Dialect.PasswordUser`, and
+never from `User.Name`. On SQL Server that name is the database user, and it can be the login of
+somebody else. Pass `Self: true` and the versions of the server in the `PasswordChange` too, and ask
+for the old password when `Info.OldPassword` is true. On Cassandra and ScyllaDB `PasswordUser` returns
+`ErrMissingParam`, and the caller passes the user that it connected with. When a person names a user,
+leave `Self` false. See D337.
+
 Snowflake is tested on a user that the test makes, and not on the account's own login (D193). Redshift is tested on a user that the test makes as well (D204). Its documentation
 forbids a quote, a double quote, a backslash, a slash, an at sign and a space in a
 password, and the server accepts all of them. Every hostile password sets and logs in. Vitess has no statement, because vtgate refuses ALTER USER.
@@ -566,7 +574,7 @@ password, and the server accepts all of them. Every hostile password sets and lo
 | Product | Statement | Quoting |
 | --- | --- | --- |
 | PostgreSQL, CockroachDB, CrateDB | `ALTER USER "<user>" PASSWORD '<password>'`, and `SET (password = ...)` on CrateDB | a string literal, with a backslash doubled when `standard_conforming_strings` is off |
-| MySQL, MariaDB, TiDB and SingleStore | `ALTER USER '<user>'@'<host>' IDENTIFIED BY '<password>'` | a string literal, with a backslash doubled unless `sql_mode` has `NO_BACKSLASH_ESCAPES` |
+| MySQL, MariaDB, TiDB and SingleStore | `ALTER USER '<user>'@'<host>' IDENTIFIED BY '<password>'`, and `SET PASSWORD = PASSWORD('<password>')` on MariaDB for the own account | a string literal, with a backslash doubled unless `sql_mode` has `NO_BACKSLASH_ESCAPES` |
 | SQL Server | `ALTER LOGIN [<login>] WITH PASSWORD = N'<password>'`, and `OLD_PASSWORD` when given | a string literal, and `]` doubled in the login |
 | Oracle | `ALTER USER "<USER>" IDENTIFIED BY "<password>"`, and `REPLACE` when given | a quoted identifier. A plain name folds to upper case, and a double quote is refused |
 | Vertica | `ALTER USER "<user>" IDENTIFIED BY '<password>'`, and `REPLACE` when given | as PostgreSQL |
@@ -575,7 +583,7 @@ password, and the server accepts all of them. Every hostile password sets and lo
 | Cassandra and ScyllaDB | `ALTER ROLE "<role>" WITH PASSWORD = '<password>'` | a string literal with no backslash escape |
 | Amazon Redshift | `ALTER USER "<user>" PASSWORD '<password>'` | a string literal, with a backslash always doubled. The server wants 8 characters with an upper case letter, a lower case letter and a digit |
 | Snowflake | `ALTER USER "<user>" SET PASSWORD = '<password>'` | a string literal, with a backslash always doubled |
-| Databend | `ALTER USER '<user>' IDENTIFIED BY '<password>'` | a string literal for the user and the password, with a backslash always doubled |
+| Databend | `ALTER USER '<user>' IDENTIFIED BY '<password>'`, and `USER()` in place of the user for the own account | a string literal for the user and the password, with a backslash always doubled |
 
 ## Facts that usql applies from dbmeta
 

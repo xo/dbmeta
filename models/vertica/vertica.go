@@ -113,6 +113,7 @@ func init() {
 		QuotingColumns: 2,
 		ParseQuoting:   parseQuoting,
 		ChangePassword: changePassword,
+		OldPassword:    true,
 	})
 	registerRelations()
 	registerRoutines()

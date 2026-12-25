@@ -59,9 +59,19 @@ type PasswordChange struct {
 	// Password is the new password.
 	Password string
 
-	// Old is the current password. SQL Server and Oracle can require it and
-	// every other product ignores it.
+	// Old is the current password. SQL Server, Vertica, Exasol and Oracle can
+	// require it and every other product ignores it. See [Info.OldPassword].
 	Old string
+
+	// Self says that User is the account of the session, as
+	// [Dialect.PasswordUser] returns it. MariaDB needs it: a user with no
+	// privilege can change its own password with SET PASSWORD alone. On
+	// MariaDB and Databend the statement then names no user, so it reaches the
+	// session's own account and no other.
+	Self bool
+	// Versions is what the server reported. It matters only when Self is true,
+	// for MariaDB, which has the dialect of MySQL and takes another statement.
+	Versions VersionSet
 }
 
 // Quoting is the session state that decides how a string literal is escaped.
@@ -126,6 +136,37 @@ func (d Dialect) Quoting(ctx context.Context, db Queryer) (Quoting, error) {
 		return Quoting{}, err
 	}
 	return d.ParseQuoting(cols)
+}
+
+// PasswordUser returns the name that [PasswordChange.User] takes for the user
+// of the session, from what [CurrentUser] answered.
+//
+// Use it and not [User.Name] when a person changes a password and names no
+// user. The two differ on SQL Server, where Name is the database user and
+// ALTER LOGIN takes the login, which can be a different person with the same
+// name. They differ on Databend too, which writes the user as 'root'@'%'.
+//
+// It returns [ErrModelNotBuilt] when the model is not built, [ErrNotSupported]
+// when the product has no statement that sets a password, and
+// [ErrMissingParam] when u does not hold the name. A product that has no
+// current user, such as Cassandra, gives nothing to pass, so a caller there
+// uses the user that it connected with. See D337.
+func (d Dialect) PasswordUser(u User) (string, error) {
+	info, ok := d.Info()
+	if !ok {
+		return "", ErrModelNotBuilt
+	}
+	if info.ChangePassword == nil {
+		return "", ErrNotSupported
+	}
+	name := u.Name
+	if info.PasswordUser != nil {
+		name = info.PasswordUser(u)
+	}
+	if name == "" {
+		return "", fmt.Errorf("naming the user of the session: %w", ErrMissingParam)
+	}
+	return name, nil
 }
 
 // ChangePassword returns the statement that sets the password, and does not

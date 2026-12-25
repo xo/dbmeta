@@ -82,6 +82,9 @@ func init() {
 		// what dbimp's driver parses. The fold is measured by
 		// scanEveryQuery: AQL keeps the case of a name (D143).
 		Syntax: dbmeta.Syntax{BackslashEscapes: true, BlockComments: true, SlashComments: true, Backticks: true},
+		// AQL has no semicolon, and a query that ends with one is a syntax error,
+		// measured on 3.12.14.
+		Terminator: dbmeta.TerminatorStripped,
 		// The driver binds a positional value at @1, @2 and so on.
 		Placeholder:            func(n int) string { return "@" + strconv.Itoa(n) },
 		EveryStatementIsAQuery: true,

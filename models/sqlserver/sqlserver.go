@@ -89,8 +89,11 @@ func init() {
 		Reserved: reserved,
 		// OUTPUT sends the changed rows to the client unless it has an INTO, and
 		// EXEC and EXECUTE return the rows of a procedure (D264).
-		Statements:     dbmeta.Statements{Returning: dbmeta.ReturningOutput, ExecuteReturnsRows: true},
-		OldPassword:    true,
+		Statements:  dbmeta.Statements{Returning: dbmeta.ReturningOutput, ExecuteReturnsRows: true},
+		OldPassword: true,
+		// ALTER LOGIN takes the login. The name of the database user can be the
+		// name of another login (D337).
+		PasswordUser:   func(u dbmeta.User) string { return u.Session.V },
 		Placeholder:    func(n int) string { return "@p" + strconv.Itoa(n) },
 		VersionQuery:   versionQuery,
 		VersionColumns: 5,

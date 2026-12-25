@@ -331,9 +331,17 @@ func parseQuoting(cols []string) (dbmeta.Quoting, error) {
 // usql cannot change a password on this product at all: its mysql driver
 // declares no ChangePassword. This is the one statement here that is an
 // addition rather than a move. See D56.
+//
+// MariaDB refuses ALTER USER to a user without CREATE USER, also for its own
+// account, and lets each user run SET PASSWORD. So a change of the user's own
+// password is that statement there. MySQL has no PASSWORD function from 8.0 and
+// accepts ALTER USER for the own account. See D337.
 func changePassword(c dbmeta.PasswordChange, q dbmeta.Quoting) (string, error) {
 	if !q.BackslashEscapes.Valid {
 		return "", dbmeta.ErrQuotingUnknown
+	}
+	if c.Self && c.Versions.Has(MariaDB) {
+		return "SET PASSWORD = PASSWORD(" + dbmeta.QuoteLiteral(c.Password, q) + ")", nil
 	}
 	account := dbmeta.QuoteLiteral(c.User, q)
 	if at := strings.LastIndex(c.User, "@"); at >= 0 {

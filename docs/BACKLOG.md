@@ -479,6 +479,12 @@ from before that day fails the same way. Both products are Verified, so CI does 
 started none. Nobody checked if that is the whole cause. `TestQuotingIsMeasured` sends a SELECT to
 ArangoDB, whose language is AQL and has no SELECT.
 
+### The own password of a contained user of SQL Server
+
+A contained user has its password in the database and no login, so `ALTER LOGIN` is refused for it. Its
+own password needs `ALTER USER [name] WITH PASSWORD = N'new', OLD_PASSWORD = N'old'`. `ChangePassword`
+builds only `ALTER LOGIN`, and nothing tells it that the session is a contained user (D337).
+
 ### Measure the Cosmos DB columns on the hosted account
 
 D336 measured `Columns` on the emulator alone, because the key of the account was not on the

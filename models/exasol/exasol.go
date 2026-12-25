@@ -109,6 +109,7 @@ func init() {
 		VersionColumns: 1,
 		ParseVersion:   parseVersion,
 		ChangePassword: changePassword,
+		OldPassword:    true,
 	})
 	registerRelations()
 	registerSections()

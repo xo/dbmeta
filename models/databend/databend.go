@@ -58,6 +58,7 @@ func init() {
 		VersionColumns: 1,
 		ParseVersion:   parseVersion,
 		ChangePassword: changePassword,
+		PasswordUser:   passwordUser,
 	})
 	register()
 }
@@ -84,10 +85,29 @@ func parseVersion(cols []string) (dbmeta.VersionSet, error) {
 	return set, nil
 }
 
+// passwordUser returns the user in the text of current_user(), which is the
+// user and the host, each in single quotes: 'root'@'%'. ALTER USER takes the user
+// alone. Databend writes an at sign in the name as %40 there and changes nothing
+// else, so a name that really holds %40 reads the same as one with an at sign.
+// changePassword names no user for a change of the own password, so that it
+// cannot reach the wrong one.
+func passwordUser(u dbmeta.User) string {
+	i := strings.LastIndex(u.Name, "'@'")
+	if i < 1 || u.Name[0] != '\'' {
+		return u.Name
+	}
+	return strings.ReplaceAll(u.Name[1:i], "%40", "@")
+}
+
 // changePassword builds ALTER USER. Databend names a user with a string
-// literal, and a backslash escapes the next character in one.
+// literal, and a backslash escapes the next character in one. USER() is the user
+// of the session, and a change of the own password uses it.
 func changePassword(c dbmeta.PasswordChange, _ dbmeta.Quoting) (string, error) {
 	backslashes := dbmeta.Quoting{BackslashEscapes: sql.Null[bool]{V: true, Valid: true}}
-	return "ALTER USER " + dbmeta.QuoteLiteral(c.User, backslashes) +
+	user := "USER()"
+	if !c.Self {
+		user = dbmeta.QuoteLiteral(c.User, backslashes)
+	}
+	return "ALTER USER " + user +
 		" IDENTIFIED BY " + dbmeta.QuoteLiteral(c.Password, backslashes), nil
 }

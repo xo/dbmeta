@@ -60,6 +60,11 @@ var firebird = product{
 	// database, so it fails while the entrypoint is still creating the file.
 	// A plain connection test passes too early.
 	ready: []string{"isql", "-u", "SYSDBA", "-p", Password, "-x", firebirdPath},
+	// Firebird waits for the disk after every statement that commits, and
+	// usql commits each row of a fixture. The northwind fixture took more than
+	// 100 seconds that way, and 7 with this. A crash of the machine can then
+	// damage the database, which is no loss here. See D337.
+	init: []string{"gfix", "-user", "SYSDBA", "-password", Password, "-write", "async", firebirdPath},
 	dsn: func(port int) string {
 		return fmt.Sprintf("SYSDBA:%s@127.0.0.1:%d%s",
 			url.QueryEscape(Password), port, firebirdPath)

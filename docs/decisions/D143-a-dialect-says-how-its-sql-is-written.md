@@ -1,6 +1,6 @@
 # D143. A dialect says how its SQL is written
 
-Status: Decided, amended by D230, D238, D249, D250, D251, D252, D258, D261, D266, D312, D329 and D334.
+Status: Decided, amended by D230, D238, D249, D250, D251, D252, D258, D261, D266, D312, D329, D334 and D337.
 
 ## What the maintainers decided
 
