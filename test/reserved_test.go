@@ -285,9 +285,9 @@ func TestReservedMySQL(t *testing.T) {
 // the words that CREATE TABLE refuses. RDB$KEYWORDS arrived in Firebird 5.0.
 // Firebird 3.0 and 4.0 have no such table, so they probe the words of
 // testdata/firebird_candidates.txt. It holds every word in upper case that
-// appears as a string in the engine library of 3.0 and 4.0, which is a
-// superset of the keywords of the lexer, and a probe tells which ones the
-// server refuses. See D329.
+// appears as a string in the engine library of 3.0 and 4.0, and every word of
+// RDB$KEYWORDS of 5.0, because the library does not show some of them, such as
+// MIN and VALUE. A probe tells which ones the server refuses. See D329.
 func TestReservedFirebird(t *testing.T) {
 	db := openFirebird(t)
 	var release string
@@ -300,9 +300,13 @@ func TestReservedFirebird(t *testing.T) {
 	}
 	p := reservedProbe{
 		dialect: dbmeta.Firebird,
-		// Firebird 4.0 reserved these words, and 3.0 accepts them.
-		elsewhere: elsewhere("reserved from Firebird 4.0", strings.Fields(`BINARY DECFLOAT INT128 LATERAL LOCAL
-			PUBLICATION RESETTING TIMEZONE_HOUR TIMEZONE_MINUTE UNBOUNDED VARBINARY WINDOW WITHOUT`)),
+		// Firebird 4.0 and 5.0 reserved these words, and an older release accepts
+		// them. No release refuses COMMENT and SCHEMA, and RDB$KEYWORDS of 5.0
+		// says that they are reserved.
+		elsewhere: elsewhere("reserved from Firebird 4.0 or 5.0", strings.Fields(`BINARY DECFLOAT INT128 LATERAL LOCAL
+			PUBLICATION RESETTING TIMEZONE_HOUR TIMEZONE_MINUTE UNBOUNDED VARBINARY WINDOW WITHOUT
+			RDB$ERROR RDB$GET_CONTEXT RDB$GET_TRANSACTION_CN RDB$ROLE_IN_USE RDB$SET_CONTEXT
+			RDB$SYSTEM_PRIVILEGE RDB$RESET_CONTEXT COMMENT SCHEMA`)),
 		words: func(ctx context.Context, db *sql.DB) ([]string, error) {
 			if hasKeywords > 0 {
 				return column(ctx, db, `select trim(rdb$keyword_name) from rdb$keywords`)

@@ -27,7 +27,7 @@ A word counts as reserved when `CREATE TABLE t (word int)` is refused, or the pr
 | Oracle | 110 | `V$RESERVED_WORDS` | 11g (11.2) and 21c (21.3) |
 | SQL Server | 179 | the Microsoft documentation | 2019 and 2022 |
 | SQLite | 58 | the SQLite documentation | 3.53.4 and 3.54.1 |
-| Firebird | 206 | the strings of the engine library, and `RDB$KEYWORDS` from 5.0 | 3.0.14 and 4.0.7 |
+| Firebird | 220 | the strings of the engine library, and `RDB$KEYWORDS` from 5.0 | 3.0.14, 4.0.7 and 5.0.4 |
 | SAP HANA | 86 | `SYS.RESERVED_KEYWORDS` | 2.00.082 |
 
 PostgreSQL refuses exactly the categories R (reserved) and T (reserved, can be a function or type) of `pg_get_keywords()`. It accepts C and U as a column name. The only difference between 14 and 19 is SYSTEM_USER, which arrived in 16.
@@ -44,11 +44,13 @@ SQL Server has no catalog of keywords. Its documentation lists the Transact-SQL 
 
 MySQL 8.4, Oracle 19c and 23ai, SQL Server 2017 and 2025, and Firebird 5.0 were not measured when the lists were written, because a container of each existed and another session owned it. A test runs against any of them with `dbrun test`.
 
-On 2026-12-25 the test passed on every MariaDB, MySQL and Oracle release of the Tested and Nightly tiers, which includes MySQL 8.4, Oracle 23ai and Oracle 26ai. That run added TO_DATE for MariaDB 13.0 and PRIVILEGES for Oracle 11g. Oracle 19c, SQL Server 2017 and 2025, and Firebird 5.0 are left.
+On 2026-12-25 the test passed on every MariaDB, MySQL and Oracle release of the Tested and Nightly tiers, which includes MySQL 8.4, Oracle 23ai and Oracle 26ai. That run added TO_DATE for MariaDB 13.0 and PRIVILEGES for Oracle 11g. Oracle 19c, and SQL Server 2017 and 2025, are left.
+
+On the same day the test ran on Firebird 5.0.4 and found 12 words that the list did not have. MIN, VALUE, RECORD_VERSION, RDB$DB_KEY and RDB$RECORD_VERSION are reserved in 3.0 and 4.0 too. The strings of the engine library do not show them, so the first run never tried them. The candidates now hold every word of `RDB$KEYWORDS` of 5.0 as well. The list also has COMMENT and SCHEMA, which 5.0 marks as reserved and accepts as a column.
 
 Every other dialect of the root list answers false. `docs/BACKLOG.md` holds the follow up.
 
-Firebird 3.0 and 4.0 have no `RDB$KEYWORDS`. The candidates are the upper case strings of the engine library of each release, which are a superset of its keywords. A `CREATE TABLE` costs a third of a second there, so the test first tries `select 1 as word` and runs `CREATE TABLE` only for a word that the select refuses. Both forms gave the same answer for a sample of 671 words and for all 109 words on Oracle. Firebird 3.0 refuses 193 words and 4.0 refuses 206. YEAR is one of them. The list keeps the 13 that 4.0 added, and the test names them. The list of SAP HANA is the view `SYS.RESERVED_KEYWORDS` and CONSTRAINT, which the view leaves out.
+Firebird 3.0 and 4.0 have no `RDB$KEYWORDS`. The candidates are the upper case strings of the engine library of each release, and the words of `RDB$KEYWORDS` of 5.0. A `CREATE TABLE` costs a third of a second there, so the test first tries `select 1 as word` and runs `CREATE TABLE` only for a word that the select refuses. Both forms gave the same answer for a sample of 671 words and for all 109 words on Oracle. Firebird 3.0 refuses 198 words, 4.0 refuses 217 and 5.0 refuses 218. YEAR is one of them. The list keeps the 19 that 4.0 added and the one that 5.0 added, and the test names them. The list of SAP HANA is the view `SYS.RESERVED_KEYWORDS` and CONSTRAINT, which the view leaves out.
 
 ## SQL Server wiring
 

@@ -128,6 +128,8 @@ func TestReserved(t *testing.T) {
 		{dbmeta.PostgreSQL, "", false},
 		// year is reserved in Firebird and it is not in PostgreSQL.
 		{dbmeta.Firebird, "year", true},
+		{dbmeta.Firebird, "value", true},
+		{dbmeta.Firebird, "Min", true},
 		{dbmeta.Firebird, "Year", true},
 		{dbmeta.Firebird, `"year"`, false},
 		{dbmeta.MySQL, "`select`", false},

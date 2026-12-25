@@ -287,8 +287,7 @@ entry for the three services yet.
 ### Measure the reserved words on the releases that were not run
 
 D329 records the releases that the lists were measured on. Oracle 19c and SQL Server
-2017 and 2025 were not run. Firebird 5.0 ran on 2026-12-25 and refuses words that the list does not
-have, such as VALUE, MIN and RECORD_VERSION, so `TestReservedFirebird` fails on it. MariaDB 13.0 and 13.1 and Oracle 11g
+2017 and 2025 were not run. Firebird 5.0, MariaDB 13.0 and 13.1 and Oracle 11g
 each found words that the first releases did not, so a release that was not run
 can differ.
 Run `TestReserved*` in the `test` module on each, add the words it refuses, and
