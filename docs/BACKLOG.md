@@ -286,8 +286,9 @@ entry for the three services yet.
 
 ### Measure the reserved words on the releases that were not run
 
-D329 records the releases that the lists were measured on. Oracle 19c, SQL Server
-2017 and 2025, and Firebird 5.0 were not run. MariaDB 13.0 and 13.1 and Oracle 11g
+D329 records the releases that the lists were measured on. Oracle 19c and SQL Server
+2017 and 2025 were not run. Firebird 5.0 ran on 2026-12-25 and refuses words that the list does not
+have, such as VALUE, MIN and RECORD_VERSION, so `TestReservedFirebird` fails on it. MariaDB 13.0 and 13.1 and Oracle 11g
 each found words that the first releases did not, so a release that was not run
 can differ.
 Run `TestReserved*` in the `test` module on each, add the words it refuses, and
@@ -318,13 +319,15 @@ releases alike, so the cause is a missing list of rows in `sourceSides()` in
 `test/dump_source_test.go`. Give each product its `rows` statements, or drop the
 check for a product whose fixture holds no row.
 
-### Fix the quoting of QuestDB, Databend, OpenSearch and Solr
+### Fix the quoting of QuestDB, Databend, OpenSearch, Solr and Firebird
 
 `TestQuotingIsMeasured` fails for QuestDB on a name that holds a double quote,
 for Databend on a literal that ends with a backslash, and for OpenSearch on
 literals that hold a backslash. It fails on the old releases too (QuestDB 9.4.3,
 Databend 1.2.881 and OpenSearch 3.10.1), so the pin move did not cause it. It fails on
-Solr 9.10.1, 9.11.0 and 10.1.0 for a literal with a letter that ISO-8859-1 does not have. The
+Solr 9.10.1, 9.11.0 and 10.1.0 for a literal with a letter that ISO-8859-1 does not have. On
+Firebird 3.0 and 4.0 the server gives an empty string for the literal of one space, and nobody
+checked if the server or the driver removes it. The
 rules are in `dump.QuoteLiteral` and `dump.QuoteIdentifier` (D311).
 
 ### Run the patch releases that D330 moved and nobody ran
@@ -468,6 +471,16 @@ D234 moved the Exasol tests to the driver of dbimp, which dbimp tagged in v0.20.
 Verified Community Edition machine `exasol-2025.2.1` was not run on it, and the two
 `exasol@2025` sections of `parity.txt` were edited by hand. Run `dbrun test exasol-2025.2.1` on a
 development machine and read the diff of the goldens.
+
+### Cosmos DB columns that every container has
+
+dbtpl asked for `id` and each path of the partition key as columns, and for the two together as the
+key, so that it can write to a container. This reads no document, so D47 allows it, and it changes
+what D233 says about columns. It waits for a statement of dbimp that returns one row for each path.
+dbimp wrote one, `$document_key_paths`, and its maintainers have not approved it. The type of
+`id` is a string, and Cosmos DB declares no type for a path of the key. A path can be nested, such as
+`/address/city`, and the driver cannot write to a nested path, so the model must report it as a path
+and not as a plain name.
 
 ### Cosmos DB, one index for each entry of the policy
 

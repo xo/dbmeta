@@ -2,6 +2,7 @@ package firebird
 
 import (
 	"database/sql"
+	"strings"
 
 	"github.com/xo/dbmeta"
 )
@@ -255,7 +256,7 @@ func registerColumns() {
 			{Name: "ordinal", Desc: "from RDB$FIELD_POSITION, which counts from zero, plus one"},
 			{Name: "data_type", Desc: "assembled from the type code, sub type, length, precision and scale, which is how Firebird stores a type"},
 			{Name: "nullable", Desc: "false when either the column or the domain behind it records NOT NULL"},
-			{Name: "default", Desc: "the source text, which begins with the word DEFAULT. The column's own default, or the domain's where the column has none"},
+			{Name: "default", Desc: "the value alone, without the word DEFAULT or the = that the source text starts with. The column's own default, or the domain's where the column has none"},
 			{Name: "primary_key"},
 			{Name: "identity", Desc: "always or by default, and empty when the column is not an identity"},
 			{Name: "generated", Desc: "virtual for a COMPUTED BY column, and empty otherwise. Firebird computes such a column on read and never stores it"},
@@ -272,9 +273,28 @@ func registerColumns() {
 			err := rows.Scan(&v.Catalog, &v.Schema, &v.Table, &v.Name, &v.Ordinal,
 				&v.DataType, &v.Nullable, &v.Default, &v.PrimaryKey, &v.Identity,
 				&v.Generated, &v.Comment, &v.Collation)
+			v.Default = defaultValue(v.Default)
 			return v, err
 		},
 	})
+}
+
+// defaultValue takes the word DEFAULT off the source text of a default, so that
+// the field holds what a client can write after DEFAULT. Firebird keeps the
+// clause as the person typed it, in any case and with any white space, and a
+// parameter can have an = in place of the word. RDB$DEFAULT_SOURCE is a blob, so
+// the Scan function does it and not the statement. See D335.
+func defaultValue(v sql.Null[string]) sql.Null[string] {
+	const word = "default"
+	s := strings.TrimSpace(v.V)
+	switch {
+	case strings.HasPrefix(s, "="):
+		s = s[1:]
+	case len(s) > len(word) && strings.EqualFold(s[:len(word)], word):
+		s = s[len(word):]
+	}
+	v.V = strings.TrimSpace(s)
+	return v
 }
 
 // indexPredicate reads RDB$CONDITION_SOURCE, which 5.0 added with the partial

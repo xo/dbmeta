@@ -34,17 +34,13 @@ func literal(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
 }
 
-// column writes one column of a CREATE TABLE. The model gives a default with the word
-// DEFAULT in front of it, and Firebird wants the default before NOT NULL.
+// column writes one column of a CREATE TABLE. Firebird wants the default
+// before NOT NULL.
 func column(c dump.Column, typeSQL string, q func(string) string, _ func(string) string) string {
 	var b strings.Builder
 	b.WriteString(q(c.Name) + " " + typeSQL)
 	if c.Default != nil && c.Generated == "" {
-		text := strings.TrimSpace(*c.Default)
-		if len(text) > 8 && strings.EqualFold(text[:8], "default ") {
-			text = strings.TrimSpace(text[8:])
-		}
-		b.WriteString(" DEFAULT " + text)
+		b.WriteString(" DEFAULT " + *c.Default)
 	}
 	if !c.Nullable {
 		b.WriteString(" NOT NULL")

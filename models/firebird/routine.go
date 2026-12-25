@@ -205,7 +205,7 @@ func registerRoutineParameters() {
 			{Name: "ordinal", Desc: "the declaration position. A function's return value is at the position RDB$RETURN_ARGUMENT names, which is zero, and its inputs start at one. A procedure's parameters count from one in each direction"},
 			{Name: "mode", Desc: "in, out or return. Firebird has no INOUT parameter and no variadic one"},
 			{Name: "data_type"},
-			{Name: "default", Desc: "the source text, which begins with the word DEFAULT"},
+			{Name: "default", Desc: "the value alone, without the word DEFAULT or the = that the source text starts with"},
 		},
 		Params: []dbmeta.Param{
 			{Name: "schema", Desc: "schema name pattern. Firebird has no schemas", Default: ""},
@@ -216,6 +216,7 @@ func registerRoutineParameters() {
 			var v dbmeta.RoutineParameter
 			err := rows.Scan(&v.Catalog, &v.Schema, &v.Routine, &v.RoutineID, &v.Name,
 				&v.Ordinal, &v.Mode, &v.DataType, &v.Default)
+			v.Default = defaultValue(v.Default)
 			return v, err
 		},
 	})
@@ -257,7 +258,7 @@ func registerDomains() {
 			{Name: "data_type"},
 			{Name: "collation", Desc: "empty where the domain is not a character type, which records no collation"},
 			{Name: "nullable"},
-			{Name: "default", Desc: "the source text, which begins with the word DEFAULT"},
+			{Name: "default", Desc: "the value alone, without the word DEFAULT or the = that the source text starts with"},
 			{Name: "constraints", Desc: "the CHECK text, from RDB$VALIDATION_SOURCE. Empty where the domain has none"},
 			{Name: "access", Desc: "always absent: Firebird grants nothing on a domain"},
 			{Name: "comment"},
@@ -267,6 +268,7 @@ func registerDomains() {
 			var v dbmeta.Domain
 			err := rows.Scan(&v.Catalog, &v.Schema, &v.Name, &v.DataType, &v.Collation,
 				&v.Nullable, &v.Default, &v.Constraints, &v.Access, &v.Comment)
+			v.Default = defaultValue(v.Default)
 			return v, err
 		},
 	})

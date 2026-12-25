@@ -9,7 +9,7 @@ means an agent or a peer session suggested it and a maintainer has not confirmed
 "Open" means nobody has chosen yet. A decision that changes an earlier one
 says so in its status, as "Amends D50", and the earlier one says it back, as
 "Amended by D111". Read the status before the decision.
-150 of them amend or replace an earlier one, and a decision read without its
+151 of them amend or replace an earlier one, and a decision read without its
 amendment is worse than no decision.
 
 A new decision gets the next number and a file of its own. Add its row here.
@@ -322,7 +322,7 @@ file.
 | [D301](D301-a-copy-loads-the-parent-of-a-row-first.md) | A copy loads the parent of a row first | Decided |
 | [D302](D302-a-basic-dump-is-the-goal-for-most-products-and-the-order-of-them.md) | A basic dump is the goal for most products, and the order of them | Decided |
 | [D303](D303-a-basic-dump-of-clickhouse-and-spanner.md) | A basic dump of ClickHouse and Spanner | Decided |
-| [D304](D304-a-basic-dump-of-seven-more-products.md) | A basic dump of seven more products | Decided |
+| [D304](D304-a-basic-dump-of-seven-more-products.md) | A basic dump of seven more products | Decided, amended by D335 |
 | [D305](D305-a-source-only-dump-of-sixteen-products.md) | A source only dump of sixteen products | Decided |
 | [D306](D306-duckdb-reads-the-index-of-a-key-and-the-columns-of-an-index.md) | DuckDB reads the index of a key and the columns of an index | Amends D208 |
 | [D307](D307-the-dialect-says-whether-a-copy-reads-its-rows-from-the-client.md) | The dialect says whether a COPY reads its rows from the client | Decided |
@@ -353,3 +353,4 @@ file.
 | [D332](D332-a-pushed-tag-publishes-the-release.md) | A pushed tag publishes the release | Decided |
 | [D333](D333-the-pins-that-waited-are-settled-and-the-nightly-run-loads-fixtures.md) | The pins that waited are settled, and the nightly run loads fixtures | Amends D330 |
 | [D334](D334-syntax-says-which-dialects-nest-block-comments.md) | Syntax says which dialects nest block comments | Amends D143 |
+| [D335](D335-a-firebird-default-is-the-value-alone.md) | A Firebird default is the value alone | Amends D304 |

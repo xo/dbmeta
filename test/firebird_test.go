@@ -3,6 +3,7 @@ package test
 import (
 	"context"
 	"database/sql"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -555,5 +556,59 @@ func TestFirebirdRolesAndUsers(t *testing.T) {
 	}
 	if !role {
 		t.Error("expected dbmeta_reader from RDB$ROLES")
+	}
+}
+
+// TestFirebirdDefaultsAreValues checks that a default is the value alone in a
+// column, a domain and a parameter, in each form that a server keeps. See D335.
+func TestFirebirdDefaultsAreValues(t *testing.T) {
+	db := openFirebird(t)
+	m := setupFirebird(t, db)
+	// The driver keeps a transaction open on an idle connection, and an object
+	// that it used cannot be dropped until then.
+	db.SetMaxIdleConns(0)
+	drop := func() {
+		for _, q := range []string{"DROP PROCEDURE dbmeta_defaults_p", "DROP TABLE dbmeta_defaults"} {
+			//nolint:errcheck // Firebird has no DROP IF EXISTS before 5.0
+			db.ExecContext(context.WithoutCancel(t.Context()), q)
+		}
+	}
+	drop()
+	t.Cleanup(drop)
+	for _, q := range []string{
+		"CREATE TABLE dbmeta_defaults (a VARCHAR(5) default '', b INTEGER DEFAULT   9, c dbmeta_shade, d INTEGER)",
+		"CREATE PROCEDURE dbmeta_defaults_p (x INTEGER = 1, y INTEGER DEFAULT 2) AS BEGIN END",
+	} {
+		if _, err := db.ExecContext(t.Context(), q); err != nil {
+			t.Fatalf("running %s: %v", q, err)
+		}
+	}
+	got := map[string]sql.Null[string]{}
+	for v, err := range dbmeta.Columns.All(t.Context(), m, db, dbmeta.Args{Parent: "DBMETA_DEFAULTS"}.Map()) {
+		if err != nil {
+			t.Fatalf("reading columns: %v", err)
+		}
+		got["column "+v.Name] = v.Default
+	}
+	for v, err := range dbmeta.RoutineParameters.All(t.Context(), m, db, dbmeta.Args{Parent: "DBMETA_DEFAULTS_P"}.Map()) {
+		if err != nil {
+			t.Fatalf("reading parameters: %v", err)
+		}
+		got["parameter "+v.Name.V] = v.Default
+	}
+	for v, err := range dbmeta.Domains.All(t.Context(), m, db, dbmeta.Args{Name: "DBMETA_SHADE"}.Map()) {
+		if err != nil {
+			t.Fatalf("reading domains: %v", err)
+		}
+		got["domain "+v.Name] = v.Default
+	}
+	want := map[string]sql.Null[string]{
+		"column A": {V: "''", Valid: true}, "column B": {V: "9", Valid: true},
+		"column C": {V: "'plain'", Valid: true}, "column D": {},
+		"parameter X": {V: "1", Valid: true}, "parameter Y": {V: "2", Valid: true},
+		"domain DBMETA_SHADE": {V: "'plain'", Valid: true},
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("the defaults are %v, and the expected ones are %v", got, want)
 	}
 }

@@ -1,6 +1,6 @@
 # D304. A basic dump of seven more products
 
-Status: Decided.
+Status: Decided, amended by D335.
 
 D302 put SAP HANA, Firebird, Exasol, Vertica, Databend, Avatica and Phoenix, and Cassandra and ScyllaDB
 in tier 3. Each one with a model and a container that `dbrun` starts is built here. Apache Phoenix has no
@@ -15,7 +15,8 @@ model and no dialect, so it waits. ScyllaDB shares the model and the style of Ca
   so a longer string is a BLOB of the sub type text.
 - Before release 4.0 there is no timestamp with a zone, so a timestamp holds the time in UTC and the
   script says so. The driver reads a timestamp as local time, so the test reads the wall clock.
-- The model gives a default with the word DEFAULT in front of it, so the column hook takes it off.
+- The model gave a default with the word DEFAULT in front of it, so the column hook took it off. The
+  model takes it off itself since D335.
 - The driver commits and keeps the transaction open, so a table that a connection used cannot be
   dropped while that connection is idle. The test closes idle connections before it drops a table.
 
