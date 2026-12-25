@@ -26,30 +26,16 @@ D236 added `dbrun cli`. Three things are left:
    credential, so `--as` is not supported. Running a client inside the
    container when the host has none is open. The maintainers chose host only for now.
 
-### Decide the pins that need the maintainers
+### Measure the new SingleStore image
 
-D235 left four pins for a maintainer, and D330 left them again on 2026-12-14. The
-first is Solr 9.11.0, a new line that was rebuilt on 2026-11-30. The rule in
-`container/solr.go` does not say whether it replaces 9.10.1 or sits beside it.
-The list holds 9.9.0, 9.10.1, 10.0.0 and 10.1.0, and the registry has not
-rebuilt 9.9.0 since 2026-10-02. The second is SingleStore image 0.2.93, built on
-2026-12-07, where the pin is 0.2.85. It needs `dbrun` to measure its engine
-before the pin moves. The third is the MariaDB 10.6 floor. The vendor ended it
-in 2026-07, and the image still got 10.6.28 on 2026-11-23, so the written rule
-keeps it. The fourth is the Cassandra 3.11 floor, which was last rebuilt on
-2025-11-14, while 4.0, 4.1 and 5.0 were rebuilt on 2026-12-02.
+SingleStore image 0.2.93 was built on 2026-12-07, and the pin is 0.2.85. The engine that it holds is
+not known until `dbrun` starts it. Start it, read the engine, and then move the pin (D235, D330).
 
-D330 also left two questions. SAP published the HANA tag 2.00.089.06.20261109.1
-on 2026-12-09. The rule in `container/hana.go` is to take every tag, so a new
-one is a fourth release, which moves the host port of every server after it,
-and the parity and conformance records are of 2.00.088. The second is
-ClickHouse 25.3. The registry last rebuilt it on 2026-02-02, and the lines
-25.8 and 26.3 were rebuilt on 2026-08-26 and 2026-12-01. The rule in
-`container/clickhouse.go` is that the floor is the oldest line still rebuilt.
-It has no limit on how long ago, so D330 kept 25.3. Moving the floor to 25.8
-replaces the 25.3 place of the nightly pair, and `models/clickhouse` and
-`test/parity_test.go` record what they measured on 25.3.14.14. A run of
-`system.constraints` on 26.3 decides the replacement.
+### Add HANA 2.00.089 when its records are worth the work
+
+SAP published the tag 2.00.089.06.20261109.1 on 2026-12-09. D333 leaves it out for now, because a
+fourth release moves the host port of every server after it, and the parity and conformance
+records are of 2.00.088. When it is added, record both again.
 
 ### Find why the Hive setup fails on a slow machine
 
@@ -286,14 +272,11 @@ gives, which is a walk (D146) and needs `Query.Build` to take a second step.
 `sqlite_dbpage` and `dbstat` do not help: mattn/go-sqlite3 has neither, and
 neither holds text.
 
-### Decide whether CI loads the Chinook and booktest fixtures
+### Load the Chinook and booktest fixtures on SQL Server and SAP HANA in CI
 
-CI loads neither fixture, so `TestChinookFixture` and `TestBooktestFixture`
-skip on every server, and only a person who runs `dbrun fixture chinook` or
-`dbrun fixture booktest` ever exercises them. A CI job that loads them on
-PostgreSQL, MySQL, MariaDB, SQL Server and Oracle costs one more load for
-each job. SAP HANA also needs a usql built with the `saphana` tag. See D316,
-D317 and D324.
+The nightly job loads both fixtures on PostgreSQL, MySQL, MariaDB and Oracle (D333). SQL Server has no
+Nightly release, and CI does not run SAP HANA, which also needs a usql built with the `saphana`
+tag. A person runs `dbrun test --fixtures` on them. See D316, D317 and D324.
 
 ### Measure the reserved words on the releases that were not run
 
@@ -321,20 +304,21 @@ same way, so the cause can be an older release difference and not the new
 statement. Decide whether it is a product difference, then record it in D61 or
 rewrite the golden file.
 
-### Give the dump source test its rows for five products
+### Give the dump source test its rows for six products
 
 `TestASourceOnlyDumpReadsATable` fails for influxql, influxdb, surrealdb,
-elasticsearch and opensearch with "fixture has no row". It fails on old and new
+elasticsearch, opensearch and solr with "fixture has no row". It fails on old and new
 releases alike, so the cause is a missing list of rows in `sourceSides()` in
 `test/dump_source_test.go`. Give each product its `rows` statements, or drop the
 check for a product whose fixture holds no row.
 
-### Fix the quoting of QuestDB, Databend and OpenSearch
+### Fix the quoting of QuestDB, Databend, OpenSearch and Solr
 
 `TestQuotingIsMeasured` fails for QuestDB on a name that holds a double quote,
 for Databend on a literal that ends with a backslash, and for OpenSearch on
 literals that hold a backslash. It fails on the old releases too (QuestDB 9.4.3,
-Databend 1.2.881 and OpenSearch 3.10.1), so the pin move did not cause it. The
+Databend 1.2.881 and OpenSearch 3.10.1), so the pin move did not cause it. It fails on
+Solr 9.10.1, 9.11.0 and 10.1.0 for a literal with a letter that ISO-8859-1 does not have. The
 rules are in `dump.QuoteLiteral` and `dump.QuoteIdentifier` (D311).
 
 ### Run the patch releases that D330 moved and nobody ran

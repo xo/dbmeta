@@ -43,6 +43,7 @@ var errSilent = errors.New("already reported")
 type options struct {
 	allReleases bool
 	keep        bool
+	fixtures    bool
 	seed        bool
 	remove      bool
 	asJSON      bool
@@ -88,6 +89,8 @@ func run(args []string) error {
 	fs.BoolVar(&o.allReleases, "releases", false,
 		"widen a product selector to every release of it")
 	fs.BoolVar(&o.keep, "keep", false, "after test, leave the server running")
+	fs.BoolVar(&o.fixtures, "fixtures", false,
+		"with test, then load the chinook and booktest fixtures and test them")
 	fs.BoolVar(&o.seed, "seed", false,
 		"with remove, also delete the kept database of a server that keeps one")
 	fs.BoolVar(&o.remove, "remove", false, "after test, delete the server")
@@ -289,6 +292,8 @@ Flags:
   --releases      widen a product selector to every release of it
   --keep          after test, leave the server running
   --remove        after test, delete the server
+  --fixtures      with test, after the tests, load the chinook and booktest fixtures
+                  and run the tests that read them, where the server can hold them. usql must be on the path
   --seed          with remove, also delete the kept database of a server that keeps one
   --timeout       how long to wait for a server to answer
   --json          machine readable output, for list, dsn, status and version

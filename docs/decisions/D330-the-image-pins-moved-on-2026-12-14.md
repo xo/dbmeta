@@ -1,6 +1,6 @@
 # D330. The image pins moved on 2026-12-14
 
-Status: Decided.
+Status: Decided, amended by D333.
 
 ## The decision
 

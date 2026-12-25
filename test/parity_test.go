@@ -981,7 +981,7 @@ func parityRelease(base string, m *dbmeta.Meta, want map[string][]string) string
 		return base
 	}
 	// The major alone is not always a release line. ClickHouse versions by
-	// calendar, so 25.3 and 25.8 are both "25" and they do not answer the
+	// calendar, so 26.3 and 26.8 are both "26", as 25.3 and 25.8 were "25", and they do not answer the
 	// same: the privilege check on system.named_collections arrived between
 	// them. SAP HANA is the same shape, where every release is 2.
 	//

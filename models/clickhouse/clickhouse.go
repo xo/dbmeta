@@ -27,8 +27,8 @@
 // tablespaces, foreign servers, foreign tables, the current schema and the
 // current user.
 //
-// Constraints needs a server with system.constraints. It is absent on 25.3,
-// 25.8 and 26.1 and present on 26.8, so the query gates at the release it was
+// Constraints needs a server with system.constraints. It is absent on 25.8,
+// 26.1 and 26.3 and present on 26.8, so the query gates at the release it was
 // first seen in rather than at a release nobody here runs.
 package clickhouse
 
@@ -99,8 +99,8 @@ func init() {
 
 // v268 is where system.constraints appeared.
 //
-// It is absent on 25.3, 25.8 and 26.1 and present on 26.8 and 26.9, all
-// checked against a running server. Somewhere in 26.2 to 26.8 it arrived, and
+// It is absent on 25.3, 25.8, 26.1 and 26.3 and present on 26.8 and 26.9, all
+// checked against a running server. Somewhere in 26.4 to 26.8 it arrived, and
 // the gate is the release it was seen in rather than a guess at the real one:
 // a server between the two is told the query is too old, which under reports
 // and never lies.

@@ -9,7 +9,7 @@ means an agent or a peer session suggested it and a maintainer has not confirmed
 "Open" means nobody has chosen yet. A decision that changes an earlier one
 says so in its status, as "Amends D50", and the earlier one says it back, as
 "Amended by D111". Read the status before the decision.
-148 of them amend or replace an earlier one, and a decision read without its
+149 of them amend or replace an earlier one, and a decision read without its
 amendment is worse than no decision.
 
 A new decision gets the next number and a file of its own. Add its row here.
@@ -348,6 +348,7 @@ file.
 | [D327](D327-an-oracle-table-function-has-its-columns-as-table-rows.md) | An Oracle table function has its columns as table rows | Decided |
 | [D328](D328-a-sql-server-table-function-has-its-columns-as-table-rows.md) | A SQL Server table function has its columns as table rows | Decided |
 | [D329](D329-a-dialect-says-which-names-are-reserved.md) | A dialect says which names are reserved | Amends D143 |
-| [D330](D330-the-image-pins-moved-on-2026-12-14.md) | The image pins moved on 2026-12-14 | Decided |
+| [D330](D330-the-image-pins-moved-on-2026-12-14.md) | The image pins moved on 2026-12-14 | Decided, amended by D333 |
 | [D331](D331-a-dialect-says-that-its-driver-is-read-only.md) | A dialect says that its driver is read only | Amends D274 |
 | [D332](D332-a-pushed-tag-publishes-the-release.md) | A pushed tag publishes the release | Decided |
+| [D333](D333-the-pins-that-waited-are-settled-and-the-nightly-run-loads-fixtures.md) | The pins that waited are settled, and the nightly run loads fixtures | Amends D330 |

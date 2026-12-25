@@ -13,9 +13,9 @@ import (
 //
 // Step 2 decides it: the oldest release whose image is still rebuilt. On
 // clickhouse/clickhouse-server, 23.8 was last rebuilt in August 2024 and
-// 24.3 and 24.8 in February 2025, so all three are dead. 25.3 was rebuilt in
-// February 2026, 25.8 in August, and 26.8 and 26.9 in September. The floor is
-// 25.3.
+// 24.3 and 24.8 in February 2025, so all three are dead. 25.3 was last rebuilt in
+// February 2026, and it left the list on 2026-12-25 (D333). 25.8 was rebuilt in
+// August, and 26.3 in December. The floor is 25.8.
 //
 // ClickHouse releases monthly and marks some releases long term, so a floor
 // here goes stale faster than anywhere else in this package. That is what the
@@ -24,7 +24,7 @@ import (
 // # Why this pair runs on every push
 //
 // 25.8 and 26.9 are the ends, and they span the one fragment the model has.
-// system.constraints does not exist on 25.3, 25.8 or 26.1, and does exist on
+// system.constraints does not exist on 25.8, 26.1 or 26.3, and does exist on
 // 26.8 and 26.9, so a pair either side of it exercises both.
 // clickhouse is the official server image.
 var clickhouse = product{
@@ -106,7 +106,7 @@ func clickHouseHTTP(user string) func(port int) string {
 
 // ClickHouse is every ClickHouse release dbmeta is tested against.
 var ClickHouse = list{}.add(clickhouse, Verified, "25.8", "26.9").
-	add(clickhouse, Verified, "25.3", "26.8").
+	add(clickhouse, Verified, "26.3", "26.8").
 	add(clickhouseExecUser(), Verified, "26.11")
 
 // clickhouseExecUser is clickhouse for release 26.11, whose image refuses an

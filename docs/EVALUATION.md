@@ -366,7 +366,7 @@ and D40 make that distinction, and the table must not claim more than is true.
 | SQL Server | 2008 R2 | 2025 | Criterion 2 for the containers, 2017 to 2025. 2008 R2 to 2016 have no Linux container and are Verified Windows machines (D57) |
 | Oracle | 11g | 26ai | Criterion 2, from the free images. The container facts are in D54 |
 | Cassandra | 3.11 | 5.0 | Criterion 2, then held one release up because 3.0 adds no answer |
-| ClickHouse | 25.3 | 26.9 | Criterion 2. It goes stale faster than any other, because ClickHouse releases monthly |
+| ClickHouse | 25.8 | 26.11 | Criterion 2. The floor was 25.3 until its image was no longer rebuilt (D333). It goes stale faster than any other, because ClickHouse releases monthly |
 | Trino | 476 | 484 | Criterion 5. Criterion 2 cannot decide it and criterion 3 gives a floor of one |
 | Presto | 0.299 | 0.299 | Criterion 3, which gives a floor of one, and there is no second release to compare |
 | Firebird | 3.0 | 5.0 | Criteria 2 and 3 agree, which is rare enough to record |
@@ -418,7 +418,7 @@ and D40 make that distinction, and the table must not claim more than is true.
 | Stardog | 12.1.5 | 12.2.4 | The rule for an image that is never rebuilt (D112). Needs a license file, and not yet measured (D118) |
 | GraphDB | 11.4.3 | 11.5.3 | The rule for an image that is never rebuilt (D112). GraphDB 11 needs a license file, and not yet measured (D118) |
 | VoltDB | 14.1.0 | 15.2.0 | The rule for an image that is never rebuilt (D112). The developer edition needs a license file, and not yet measured (D118) |
-| Solr | 9.9.0 | 10.0.0 | Criterion 2. 10.0.0, 9.10.1 and 9.9.0 were rebuilt on 2026-09-26. 9.10.1 is between them. The entry is for dbimp's driver (D118) |
+| Solr | 9.9.0 | 10.1.0 | Criterion 2. 9.11.0 and 10.0.0 are between them (D333). The entry is for dbimp's driver (D118) |
 | Drill | 1.21.2 | 1.22.0 | The rule for an image that is never rebuilt (D112). The Java of 1.22.0 fails on a current host unless its container support is off (D118) |
 | Fuseki | 6.2.0 | 6.3.0 | The rule for an image that is never rebuilt (D112), applied to the jars on Maven Central. The image is built here (D118) |
 | PostgREST | 14.18 | 16.8 | The rule for an image that is never rebuilt (D112). There is no 15. The image is built here, on PostgreSQL 18 (D118) |

@@ -219,6 +219,11 @@ func doTest(ctx context.Context, r runner, t target, o options) error {
 		if err := goTest(ctx, "", t.Env+"="+t.DSN); err != nil {
 			return err
 		}
+		if o.fixtures {
+			if err := testFixtures(ctx, r, t, t.Env+"="+t.DSN); err != nil {
+				return err
+			}
+		}
 		if o.remove {
 			// chai and csvq are a directory, which goes with what it holds.
 			remove := os.Remove
@@ -273,7 +278,45 @@ func doTest(ctx context.Context, r runner, t target, o options) error {
 		fmt.Printf("  removed %s\n", t.Name)
 	}()
 
-	return goTest(ctx, t.testTag(), t.env()...)
+	if err := goTest(ctx, t.testTag(), t.env()...); err != nil {
+		return err
+	}
+	if o.fixtures {
+		return testFixtures(ctx, r, t, t.env()...)
+	}
+	return nil
+}
+
+// testFixtures loads the chinook and booktest fixtures and runs the tests that
+// read them. It says why when the server cannot hold them. It runs after the
+// other tests, because the parity test compares the databases that each user
+// sees, and two more databases change that answer. See D333.
+func testFixtures(ctx context.Context, r runner, t target, env ...string) error {
+	if reason := noTestFixtures(t); reason != "" {
+		fmt.Printf("  no fixtures on %s: %s\n", t.Name, reason)
+		return nil
+	}
+	if err := doChinook(ctx, r, t); err != nil {
+		return fmt.Errorf("loading chinook: %w", err)
+	}
+	if err := doBooktest(ctx, r, t); err != nil {
+		return fmt.Errorf("loading booktest: %w", err)
+	}
+	return goTestRun(ctx, t.testTag(), "^Test(Chinook|Booktest)Fixture$", env...)
+}
+
+// noTestFixtures says why a server cannot hold the chinook and booktest
+// fixtures, and is empty when it can.
+func noTestFixtures(t target) string {
+	_, chinook := chinookSources[t.Dialect]
+	_, booktest := booktestSources[t.Dialect]
+	switch {
+	case !chinook || !booktest:
+		return "they are not written for this product"
+	case t.Name == "oracle-11g":
+		return "it has no identity column and no INSERT of several rows"
+	}
+	return ""
 }
 
 // omniTag is the build tag of the test binary and of the dbrun that read Spanner
@@ -313,7 +356,15 @@ func (t target) testTag() string {
 //
 // A person runs `go test`, which is what they want: it recompiles what they
 // just changed. Nothing is set for them and nothing changes.
+//
+// DBMETA_TEST_RUN limits the tests to the ones that its pattern names, so that
+// a person can run one test against a hosted service that bills each call.
 func goTest(ctx context.Context, tag string, env ...string) error {
+	return goTestRun(ctx, tag, os.Getenv("DBMETA_TEST_RUN"), env...)
+}
+
+// goTestRun runs the tests that pattern names, and every test when it is empty.
+func goTestRun(ctx context.Context, tag, pattern string, env ...string) error {
 	argv := []string{"go", "test", "-count=1", "./..."}
 	if tag != "" {
 		argv = []string{"go", "test", "-tags", tag, "-count=1", "./..."}
@@ -331,10 +382,7 @@ func goTest(ctx context.Context, tag string, env ...string) error {
 		}
 		argv = []string{abs, "-test.count=1"}
 	}
-	// DBMETA_TEST_RUN limits the tests to the ones that its pattern names, so
-	// that a person can run one test against a hosted service that bills each
-	// call.
-	if pattern := os.Getenv("DBMETA_TEST_RUN"); pattern != "" {
+	if pattern != "" {
 		flag := "-run"
 		if os.Getenv(binEnv) != "" {
 			flag = "-test.run"

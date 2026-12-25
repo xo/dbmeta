@@ -273,6 +273,24 @@ jobs:
       - name: Make them executable
         run: chmod +x "${{ runner.temp }}/bin/dbrun" "${{ runner.temp }}/bin/dbmeta.test" "${{ runner.temp }}/bin/dbmeta.omni.test"
 
+      # dbrun applies the chinook and booktest fixtures with usql, and only the
+      # nightly job loads them, so that a push stays fast. The release and its
+      # checksum are pinned. See D333.
+      - name: Install usql
+        env:
+          USQL_VERSION: 0.21.6
+          USQL_SHA256: 046b25a4ce8d16b200d38a47e85c45c5eb694eb5ae071a21436d39fe08a897bc
+        run: |
+          file="usql_static-$USQL_VERSION-linux-amd64.tar.bz2"
+          cd "${{ runner.temp }}"
+          curl -fsSL --retry 5 --retry-all-errors -o "$file" \
+            "https://github.com/xo/usql/releases/download/v$USQL_VERSION/$file"
+          echo "$USQL_SHA256  $file" | sha256sum --check
+          mkdir -p usql
+          tar -xjf "$file" -C usql
+          mv usql/usql_static usql/usql
+          echo "${{ runner.temp }}/usql" >> "$GITHUB_PATH"
+
       - name: Test against ${{ matrix.server }}
         working-directory: test
         env:
@@ -280,7 +298,7 @@ jobs:
           DBMETA_TEST_BINARY: ${{ runner.temp }}/bin/dbmeta.test
           DBMETA_TEST_BINARY_OMNI: ${{ runner.temp }}/bin/dbmeta.omni.test
         run: |
-          "${{ runner.temp }}/bin/dbrun" test "${{ matrix.server }}"
+          "${{ runner.temp }}/bin/dbrun" test --fixtures "${{ matrix.server }}"
 
   compare:
     name: MariaDB against MySQL

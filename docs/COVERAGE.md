@@ -38,7 +38,7 @@ rather than reading one.
 | `models/sqlserver` | 41 | 80 | SQL Server 2017, 2019, 2022 and 2025 |
 | `models/oracle` | 39 | 80 | Oracle 11g, 18c, 19c, 21c, 23ai and 26ai |
 | `models/cassandra` | 17 on Cassandra, 18 on ScyllaDB | 80 | Cassandra 3.11, 4.0, 4.1 and 5.0, ScyllaDB 2025.1, 2026.1, 2026.2 and 2026.3 |
-| `models/clickhouse` | 26 | 80 | ClickHouse 25.3, 25.8, 26.8 and 26.9 |
+| `models/clickhouse` | 26 | 80 | ClickHouse 25.8, 26.3, 26.8 and 26.9. 25.3 was measured and left the list (D333) |
 | `models/trino` | 13 | 80 | Trino 476 and 484 |
 | `models/presto` | 9 | 80 | Presto 0.299 |
 | `models/firebird` | 25 | 80 | Firebird 3.0, 4.0 and 5.0 |
@@ -69,7 +69,7 @@ rather than reading one.
 | `models/drill` | 10 | 80 | Apache Drill 1.21.2 and 1.22.0, from INFORMATION_SCHEMA and sys, with dbimp's driver. A file table is listed only when the Metastore is on (D178) |
 | `models/elasticsearch` | 8 | 80 | Elasticsearch 8.19.23, 9.4.8 and 9.5.5, from SYS and SHOW statements that a walk reads, with dbimp's driver. The release comes from `SELECT version()`, which every user can read (D177, D191, D192) |
 | `models/opensearch` | 3 | 80 | OpenSearch 3.9.0 and 2.19.7, from SHOW TABLES and DESCRIBE that a walk reads, with dbimp's driver at v0.14.1. The release comes from `SELECT version()`, which every user can read (D181, D189, D191, D192) |
-| `models/solr` | 4 | 80 | Apache Solr 9.9.0, 9.10.1 and 10.0.0, from metadata.TABLES and metadata.COLUMNS, with dbimp's driver. The release comes from `SELECT version()`, which every user can read (D179, D191, D192) |
+| `models/solr` | 4 | 80 | Apache Solr 9.9.0, 9.11.0, 10.0.0 and 10.1.0, from metadata.TABLES and metadata.COLUMNS, with dbimp's driver. The release comes from `SELECT version()`, which every user can read (D179, D191, D192) |
 | `models/spanner` | 22 | 80 | Spanner Omni 2026.r4-lts and Cloud Spanner, in the GoogleSQL dialect. Cloud Spanner is tested with the driver of dbimp, and Omni with go-sql-spanner in a binary of its own (D216, D219, D231) |
 | `models/bigquery` | 18 | 80 | the hosted Google BigQuery service, which has no release, in the GoogleSQL dialect, with the driver of dbimp (D220, D226, D229) |
 | `models/athena` | 8 | 80 | the hosted Amazon Athena service, which has no release that SQL reads, in the Trino based dialect of engine version 3, with the driver of dbimp, which binds with ExecutionParameters (D222, D229) |
@@ -927,9 +927,9 @@ stored connection it uses.
 ### Two columns arrived in the same release
 
 `system.constraints` and `system.functions.deterministic` are both absent on
-25.3, 25.8 and 26.1, and both present on 26.8 and 26.9. They gate at 26.8,
+25.3, 25.8, 26.1 and 26.3, and both present on 26.8 and 26.9. They gate at 26.8,
 which is the release they were first seen in rather than the release they
-arrived in: somewhere in 26.2 to 26.8 is as precise as a check against running
+arrived in: somewhere in 26.4 to 26.8 is as precise as a check against running
 servers can be, and gating late under reports rather than breaking.
 
 `Constraints` is the whole query, so an older server is told it is too old.
@@ -5750,7 +5750,8 @@ principals.
 
 `models/solr` answers 4 of the 80 on Apache Solr 9.9.0, 9.10.1 and 10.0.0,
 measured on 2026-10-08 through dbimp's solr driver, which is what dburl's solr
-scheme opens. 9.9.0 and 10.0.0 are Tested and 9.10.1 is Nightly. Solr answers
+scheme opens. Each release is Verified, and 9.11.0 took the place of 9.10.1 on
+2026-12-25 with the same answers (D333). Solr answers
 SQL with Apache Calcite, at `POST /solr/{collection}/sql`, and the three
 releases answer every statement the same way. D179 holds the mapping and the
 reasons for it, for a maintainer to review.

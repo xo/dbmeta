@@ -19,8 +19,9 @@ import (
 // docker.io/library/solr is an official image and is rebuilt, so the floor is
 // the oldest release still rebuilt. Checked on 2026-09-28, 10.0.0, 9.10.1 and
 // 9.9.0 were rebuilt on 2026-09-26, and 9.10.0 and 8.11 stopped. So the floor
-// is 9.9.0, the ceiling is 10.0.0, and 9.10.1 is kept between them. Solr is under
-// the Apache 2.0 license.
+// is 9.9.0. When a new 9 line appears, it takes the place of the newest 9 line
+// here, so that the list does not grow. 9.11.0 took the place of 9.10.1 that way
+// (D333). Solr is under the Apache 2.0 license.
 //
 // # One container
 //
@@ -150,5 +151,5 @@ func solrURL(user string) func(port int) string {
 // models/solr reads them, so each keeps the cadence it recorded while it was
 // Staged (D120, D179).
 var Solr = list{}.add(solr, Verified, "9.9.0", "10.0.0").
-	add(solr, Verified, "9.10.1").
+	add(solr, Verified, "9.11.0").
 	add(solr, Verified, "10.1.0")

@@ -165,6 +165,13 @@ Run the tests and keep the server for a closer look afterwards:
 dbrun test clickhouse-25.8 --keep
 ```
 
+Load the chinook and booktest fixtures after the other tests, and test them, as the nightly run does. `usql` must be on
+the path:
+
+```bash
+dbrun test postgres-18 --fixtures
+```
+
 See every release of a product and its tier, running or not:
 
 ```bash

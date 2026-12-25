@@ -14,16 +14,17 @@ these changes after it, and no release has them:
   releases from 2026-12-12 to 2026-12-24 because of them.
 - `.github/workflows/release.yml`, which publishes a release when a version tag is pushed (D332).
   It has never run.
+- Solr 9.11.0 and ClickHouse 26.3 in place of 9.10.1 and 25.3, and the fixtures in the nightly run (D333).
 - A test that moves rows between SQLite and DuckDB in zones that are not UTC (D300).
 
 The next release is v0.55.12. Before the tag, the nightly run must pass on the main branch.
 
-There are 47 native models. usql v0.9.7 and dbtpl v1.4.2 are the newest releases of the two
+There are 47 native models. usql v0.21.6 and dbtpl v1.4.2 are the newest releases of the two
 consumers, and both read their metadata through dbmeta. The `dump` package is in every release
 since v0.37.0, and `DUMP.md` says which products it covers.
 
-A maintainer must decide which image pins move (D235, D330) and whether CI loads the Chinook and
-booktest fixtures. Both are in [`BACKLOG.md`](BACKLOG.md), with the rest of the work that is known
+D333 settles the image pins that D235 and D330 left open, except the one of SingleStore, and the nightly run
+loads the Chinook and booktest fixtures. [`BACKLOG.md`](BACKLOG.md) holds the work that is known
 and not done.
 
 ## The releases after v0.15.0
