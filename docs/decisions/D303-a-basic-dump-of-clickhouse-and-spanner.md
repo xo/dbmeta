@@ -1,6 +1,6 @@
 # D303. A basic dump of ClickHouse and Spanner
 
-Status: Decided.
+Status: Decided, amended by D338.
 
 D302 put the warehouses with a DDL of their own in tier 2. ClickHouse and Spanner both have a
 container that `dbrun` starts, so this decision builds them. Snowflake, BigQuery and Databricks are

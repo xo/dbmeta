@@ -115,7 +115,8 @@ type Style struct {
 	Boolean func(v bool) string
 	// DecimalLiteral writes a decimal from its digits, for a product that reads a number
 	// with a point as a float and needs a suffix to make it a decimal. QuestDB writes
-	// 12.50m. It is nil where the digits are the literal.
+	// 12.50m. A decimal with no declared precision never uses it, because its column is a
+	// float there. It is nil where the digits are the literal.
 	DecimalLiteral func(digits string) string
 	// TimeLiteral wraps the text of a date or a timestamp, with its quotes, in the
 	// form that the product reads whatever the format of the session is. Oracle
@@ -156,6 +157,16 @@ type Style struct {
 	// as a flag on each column, and not as a constraint. The reader makes a primary key
 	// constraint of the flagged columns in the order of the columns. ClickHouse is one.
 	PrimaryKeyFromColumns bool
+	// UnorderedKey says that the product refuses a read of a whole table in the order of its
+	// primary key, so [Loader.SelectAll] writes no ORDER BY. Cassandra is one.
+	UnorderedKey bool
+	// BareUUID says that a uuid is written with no quotes, because the product refuses a
+	// string for it. Cassandra is one.
+	BareUUID bool
+	// SystemSchemas are the schemas that the product keeps for itself and that the queries
+	// of its model list beside the schemas of a user. [Read] leaves them out unless the filter
+	// names one or sets WithSystem. CockroachDB lists crdb_internal. See D128 and D338.
+	SystemSchemas []string
 	// SelectAll writes the statement that reads every row of a table, from the quoted name of
 	// the table and the quoted names of the columns, for a product whose query language is
 	// not SQL. ArangoDB writes FOR ... RETURN. It is nil where SELECT is right.

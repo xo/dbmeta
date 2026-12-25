@@ -62,9 +62,8 @@ func Read(ctx context.Context, m *dbmeta.Meta, db dbmeta.Queryer, f Filter) (*Sn
 // catalog holds, with no pattern, so [ResolveTable] gives them for a name that a
 // person typed. It returns [dbmeta.ErrNotFound] when the table does not exist. See D310.
 func ReadTable(ctx context.Context, m *dbmeta.Meta, db dbmeta.Queryer, schema, table string) (*Snapshot, error) {
-	escape := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace
 	r := &reader{m: m, db: db, one: &tableKey{schema, table}, flagged: map[tableKey][]string{},
-		filter: Filter{Schemas: []string{escape(schema)}, Tables: []string{escape(table)}, WithSystem: true}}
+		filter: Filter{Schemas: []string{escapePattern(schema)}, Tables: []string{escapePattern(table)}, WithSystem: true}}
 	snap := &Snapshot{
 		Version: SnapshotVersion,
 		Dialect: string(m.Dialect()),
@@ -97,8 +96,7 @@ func (r *reader) scope(ctx context.Context) error {
 		return fmt.Errorf("reading the current database: %w", err)
 	}
 	if len(rows) == 1 && rows[0].Name.Valid && rows[0].Name.V != "" {
-		escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(rows[0].Name.V)
-		r.filter.Schemas = []string{escaped}
+		r.filter.Schemas = []string{escapePattern(rows[0].Name.V)}
 	}
 	return nil
 }
@@ -118,6 +116,8 @@ type childKey struct{ schema, table, name string }
 type reader struct {
 	// viewDependencies is set when the source answered the dependencies of views.
 	viewDependencies bool
+	// schemas are the names of the schemas that the snapshot keeps, in order.
+	schemas []string
 	// columns are the columns that readColumns read, in order of position, which
 	// the composite types are made from too.
 	columns []dbmeta.Column
@@ -180,10 +180,33 @@ func text(n sql.Null[string]) string {
 
 // wanted reports whether a schema passes the filter.
 func (r *reader) wantSchema(name string) bool {
+	if r.systemSchema(name) {
+		return false
+	}
 	if len(r.filter.Schemas) > 0 && !matchAny(r.filter.Schemas, name) {
 		return false
 	}
 	return !matchAny(r.filter.ExcludeSchemas, name)
+}
+
+// systemSchema reports whether the product keeps the schema for itself, unless the
+// filter asks for the schemas of the system or names this one with no wildcard.
+func (r *reader) systemSchema(name string) bool {
+	if r.filter.WithSystem {
+		return false
+	}
+	style, err := styleOf(r.m.Dialect())
+	if err != nil || !slices.Contains(style.SystemSchemas, name) {
+		return false
+	}
+	return !slices.ContainsFunc(r.filter.Schemas, func(p string) bool {
+		return p == name || p == escapePattern(name)
+	})
+}
+
+// escapePattern writes a name as the pattern that matches this name and no other.
+func escapePattern(name string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(name)
 }
 
 // wantTable reports whether a table passes the filter.
@@ -256,6 +279,7 @@ func (r *reader) read(ctx context.Context, snap *Snapshot) error {
 		sorted = append(sorted, n)
 	}
 	slices.Sort(sorted)
+	r.schemas = sorted
 	snap.Schemas = make([]Schema, 0, len(sorted))
 	for _, n := range sorted {
 		add(n, names[n])
@@ -556,9 +580,29 @@ func unbracket(s string) string {
 	return s
 }
 
+// collectColumns reads the columns. A product that lists its own schemas gets one query for
+// each schema that the snapshot keeps, because the columns of its own cost the most of
+// the read: those of crdb_internal took CockroachDB 26.4 20 seconds.
+func (r *reader) collectColumns(ctx context.Context, a dbmeta.Args) ([]dbmeta.Column, error) {
+	style, _ := styleOf(r.m.Dialect())
+	if a.Schema != "" || a.WithSystem || len(style.SystemSchemas) == 0 {
+		return collect(dbmeta.Columns.Each(ctx, r.m, r.db, a))
+	}
+	var out []dbmeta.Column
+	for _, name := range r.schemas {
+		a.Schema = escapePattern(name)
+		cols, err := collect(dbmeta.Columns.Each(ctx, r.m, r.db, a))
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, cols...)
+	}
+	return out, nil
+}
+
 // readColumns puts each column in its table, in order of position.
 func (r *reader) readColumns(ctx context.Context, a dbmeta.Args, kept map[tableKey]*Table) error {
-	cols, err := collect(dbmeta.Columns.Each(ctx, r.m, r.db, a))
+	cols, err := r.collectColumns(ctx, a)
 	if err != nil {
 		return fmt.Errorf("reading columns: %w", err)
 	}

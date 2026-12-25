@@ -176,8 +176,9 @@ func registerRelations() {
 			always(`, c.position AS "ordinal"`),
 			always(`, c.type AS "data_type"`),
 			// Nullable is part of the type rather than a property of the
-			// column, so it is read off the type name.
-			always(`, startsWith(c.type, 'Nullable(') AS "nullable"`),
+			// column, so it is read off the type name. LowCardinality goes
+			// around it when a column has both.
+			always(`, (startsWith(c.type, 'Nullable(') OR startsWith(c.type, 'LowCardinality(Nullable(')) AS "nullable"`),
 			always(`, nullIf(c.default_expression, '') AS "default"`),
 			always(`, c.is_in_primary_key AS "primary_key"`),
 			always(`, NULL AS "identity"`),

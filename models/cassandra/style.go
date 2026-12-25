@@ -5,6 +5,7 @@ import (
 
 	"github.com/xo/dbmeta"
 	"github.com/xo/dbmeta/dump"
+	"github.com/xo/dbmeta/models/internal/nested"
 )
 
 // The statement style of the dump. See D274, D304 and docs/DUMP.md.
@@ -20,6 +21,11 @@ func init() {
 		CreateSchema:      createKeyspace,
 		InlineConstraints: true,
 		OrderFree:         true,
+		// ORDER BY needs a partition named in WHERE, so a read of the table takes the order
+		// of the tokens.
+		UnorderedKey: true,
+		BareUUID:     true,
+		ValueLiteral: collectionLiteral,
 		// The key has no name in CQL.
 		AnonymousConstraints: true,
 		Column:               column,
@@ -49,6 +55,40 @@ func quoteIdentifier(name string) string {
 // literal writes a string literal. CQL has no backslash escape.
 func literal(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
+}
+
+// collectionLiteral writes a list, a set, a map or a tuple, which the driver gives as a Go
+// slice or a Go map. CQL refuses a string for each of them.
+func collectionLiteral(t dump.Type, v any) (string, bool) {
+	if v == nil {
+		return "", false
+	}
+	text := strings.TrimSpace(t.Raw)
+	if inner, ok := generic(text, "frozen"); ok {
+		text = inner
+	}
+	wrap := func(parts []string, ok bool, left, right string) (string, bool) {
+		return left + strings.Join(parts, ", ") + right, ok
+	}
+	if inner, ok := generic(text, "list"); ok {
+		parts, ok := nested.List(dbmeta.Cassandra, []string{inner}, v)
+		return wrap(parts, ok, "[", "]")
+	}
+	if inner, ok := generic(text, "set"); ok {
+		parts, ok := nested.List(dbmeta.Cassandra, []string{inner}, v)
+		return wrap(parts, ok, "{", "}")
+	}
+	if inner, ok := generic(text, "tuple"); ok {
+		parts, ok := nested.List(dbmeta.Cassandra, nested.Split(inner), v)
+		return wrap(parts, ok, "(", ")")
+	}
+	if inner, ok := generic(text, "map"); ok {
+		if pair := nested.Split(inner); len(pair) == 2 {
+			parts, ok := nested.Map(dbmeta.Cassandra, pair[0], pair[1], v)
+			return wrap(parts, ok, "{", "}")
+		}
+	}
+	return "", false
 }
 
 // createKeyspace makes a keyspace on one node. The client changes the replication for a

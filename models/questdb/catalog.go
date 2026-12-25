@@ -139,11 +139,12 @@ func registerRelations() {
 		},
 	})
 
-	// information_schema.columns lists the columns of every relation in one
-	// statement, which table_columns() cannot, because it takes one table
-	// name as a constant. The type is the PostgreSQL type the wire protocol
-	// sends, so a SYMBOL column reads character varying and a DECIMAL reads
-	// numeric. The position counts from 0, and the model adds 1, so that the
+	// information_schema.questdb_columns lists the columns of every relation in
+	// one statement, which table_columns() cannot, because it takes one table
+	// name as a constant. It names the types of QuestDB, such as SYMBOL and
+	// DECIMAL(8,2). information_schema.columns beside it has the PostgreSQL
+	// type that the wire protocol sends, which reads character varying for the
+	// first and unknown for the second. See D338. The position counts from 0, and the model adds 1, so that the
 	// first column is 1 as it is on every other database. QuestDB has no NOT
 	// NULL, no default and no key, so every column is nullable and none is a
 	// key.
@@ -162,7 +163,7 @@ func registerRelations() {
 			always(`, '' AS "generated"`),
 			always(`, NULL AS "comment"`),
 			always(`, NULL AS "collation"`),
-			always(`FROM information_schema.columns c`),
+			always(`FROM information_schema.questdb_columns c`),
 			always(`WHERE (@schema = '' OR c.table_schema LIKE @schema)`),
 			always(`AND (@parent = '' OR c.table_name LIKE @parent)`),
 			always(`AND (@name = '' OR c.column_name LIKE @name)`),
@@ -171,7 +172,7 @@ func registerRelations() {
 		Fields: []dbmeta.Field{
 			{Name: "catalog"}, {Name: "schema"}, {Name: "table"}, {Name: "name"},
 			{Name: "ordinal", Desc: "the position from 1. QuestDB reports it from 0, and the model adds 1"},
-			{Name: "data_type", Desc: "the PostgreSQL type QuestDB sends, so SYMBOL reads character varying. The QuestDB type is only in table_columns, which reads one table at a time"},
+			{Name: "data_type", Desc: "the type as QuestDB names it, such as SYMBOL or DECIMAL(8,2)"},
 			{Name: "nullable", Desc: "always true: QuestDB has no NOT NULL"},
 			{Name: "default", Desc: "always absent in practice: QuestDB has no column default"},
 			{Name: "primary_key", Desc: "always false: QuestDB has no primary key"},

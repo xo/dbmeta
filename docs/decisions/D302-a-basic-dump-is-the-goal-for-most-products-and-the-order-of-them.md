@@ -1,6 +1,6 @@
 # D302. A basic dump is the goal for most products, and the order of them
 
-Status: Decided.
+Status: Decided, amended by D338.
 
 The six products with a full dump are PostgreSQL, MySQL and MariaDB, SQLite, DuckDB, SQL Server
 and Oracle. D280 added six more that speak the SQL of one of them. The maintainers asked on

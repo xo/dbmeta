@@ -1,10 +1,13 @@
 package clickhouse
 
 import (
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/xo/dbmeta"
 	"github.com/xo/dbmeta/dump"
+	"github.com/xo/dbmeta/models/internal/nested"
 )
 
 // The statement style of the dump. See D274, D303 and docs/DUMP.md.
@@ -31,6 +34,7 @@ func init() {
 		ImplicitIndex: func(dump.Table, dump.Index) bool { return true },
 		Binary:        func(hex string) string { return "unhex('" + hex + "')" },
 		MaxParameters: 65535,
+		ValueLiteral:  valueLiteral,
 		FloatSpecial: func(v float64) (string, bool) {
 			switch {
 			case v != v:
@@ -56,12 +60,74 @@ func literal(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `\'`) + "'"
 }
 
+// valueLiteral writes an array, a tuple or a map, which the driver gives as a Go slice or a Go
+// map, and an instant of a column that names its own zone.
+func valueLiteral(t dump.Type, v any) (string, bool) {
+	if v == nil {
+		return "", false
+	}
+	text := strings.TrimSpace(t.Raw)
+	for _, name := range []string{"LowCardinality", "Nullable"} {
+		if inner, ok := wrapped(text, name); ok {
+			text = inner
+		}
+	}
+	if at, ok := v.(time.Time); ok && t.Kind == dump.Timestamp && !strings.HasSuffix(text, "'UTC')") {
+		return instant(at), true
+	}
+	if inner, ok := wrapped(text, "Array"); ok {
+		parts, ok := nested.List(dbmeta.ClickHouse, []string{inner}, v)
+		return "[" + strings.Join(parts, ", ") + "]", ok
+	}
+	if inner, ok := wrapped(text, "Tuple"); ok {
+		types := nested.Split(inner)
+		for i := range types {
+			types[i] = elementType(types[i])
+		}
+		parts, ok := nested.List(dbmeta.ClickHouse, types, v)
+		return "tuple(" + strings.Join(parts, ", ") + ")", ok
+	}
+	if inner, ok := wrapped(text, "Map"); ok {
+		if pair := nested.Split(inner); len(pair) == 2 {
+			parts, ok := nested.Map(dbmeta.ClickHouse, pair[0], pair[1], v)
+			return "{" + strings.Join(parts, ", ") + "}", ok
+		}
+	}
+	return "", false
+}
+
+// elementType takes the name off an element of a tuple, such as a Int32. The type starts
+// after the first space that is in no bracket.
+func elementType(text string) string {
+	i := strings.IndexByte(text, ' ')
+	if j := strings.IndexByte(text, '('); i < 0 || (j >= 0 && j < i) {
+		return text
+	}
+	return strings.TrimSpace(text[i+1:])
+}
+
+// instant writes a moment by its count from 1970. ClickHouse reads the text of a time as a
+// clock in the zone of the column, and an hour of that clock can come twice in a year.
+func instant(t time.Time) string {
+	if t.Nanosecond()%int(time.Microsecond) == 0 {
+		return "fromUnixTimestamp64Micro(" + strconv.FormatInt(t.UnixMicro(), 10) + ")"
+	}
+	return "fromUnixTimestamp64Nano(" + strconv.FormatInt(t.UnixNano(), 10) + ")"
+}
+
+// holdsNull says that the text of a type already says whether the column can be NULL. The
+// type of a table that was read from ClickHouse is the text of its catalog, which has
+// Nullable in it.
+func holdsNull(typeSQL string) bool {
+	return strings.HasPrefix(typeSQL, "Nullable(") || strings.HasPrefix(typeSQL, "LowCardinality(Nullable(")
+}
+
 // column writes one column of a CREATE TABLE. A column that can be NULL has the type
 // Nullable, except an array, which cannot be. A computed column is MATERIALIZED or
 // an ALIAS, and has no other default.
 func column(c dump.Column, typeSQL string, q func(string) string, _ func(string) string) string {
 	var b strings.Builder
-	if c.Nullable && !strings.HasPrefix(typeSQL, "Array(") {
+	if c.Nullable && !strings.HasPrefix(typeSQL, "Array(") && !holdsNull(typeSQL) {
 		typeSQL = "Nullable(" + typeSQL + ")"
 	}
 	b.WriteString(q(c.Name) + " " + typeSQL)

@@ -3457,7 +3457,7 @@ With `with_system` off, the shared statements hide `pg_*` and
 lists the 110 to 117 virtual tables of `crdb_internal`. No column of
 `pg_namespace` or `pg_class` marks a schema that CockroachDB keeps for itself,
 and only its name does. That is what `psql` shows on CockroachDB, which hard
-rule 2 follows, and D128 keeps it.
+rule 2 follows, and D128 keeps it. A dump leaves `crdb_internal` out (D338).
 
 ## CrateDB
 
@@ -3601,7 +3601,7 @@ QuestDB's.
 | --- | --- |
 | schemas, current_schema | QuestDB has no schemas. `pg_namespace` holds `public` and `pg_catalog`, and every table is in `public`. `owner` is empty |
 | tables | from `tables()`, where a table, a view and a materialized view each have a kind of one letter. QuestDB lists no system table there |
-| columns | from `information_schema.columns`, because `table_columns()` reads one table at a time. The type is the PostgreSQL type the wire protocol sends, so a SYMBOL reads character varying and a DECIMAL numeric. QuestDB counts the position from 0, and the model adds 1. Every column is nullable, and none has a default or is a key, because QuestDB has none of the three |
+| columns | from `information_schema.questdb_columns`, because `table_columns()` reads one table at a time. The type is the one that QuestDB names, such as SYMBOL or DECIMAL(8,2). `information_schema.columns` has the PostgreSQL type in its place (D338). QuestDB counts the position from 0, and the model adds 1. Every column is nullable, and none has a default or is a key, because QuestDB has none of the three |
 | views | a view from `views()` and a materialized view from `materialized_views()`, with the text each was created with. Neither is updatable or insertable |
 | partitioned_tables | a table or a materialized view partitioned by its designated timestamp. The strategy is RANGE, and the expression names the interval and the column, as YEAR (published) |
 | databases | `qdb`, the one database. The encoding is UTF8, which is the only one QuestDB stores text in. There is no owner and no size |

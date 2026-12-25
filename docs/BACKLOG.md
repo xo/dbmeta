@@ -8,6 +8,28 @@ A question for a maintainer goes at the end of [`PLAN.md`](PLAN.md), under Open 
 for a maintainer. When an item here is done, delete it, and record in `decisions/`
 anything that was decided on the way (D110).
 
+## Dumps
+
+### Write a compound key of Cassandra
+
+`Constraints` gives a row for each column of a key and no row says whether the column is in the
+partition key or the clustering key. A dump of a table with
+`PRIMARY KEY ((a, b), c)` therefore writes the key once for each column, in the wrong order, and
+Cassandra refuses the script. The catalog has both facts, in `kind` and `clustering_order` of
+`system_schema.columns`, so the key needs a field that holds them. Found with D338.
+
+### Write a duration of Cassandra and bind a collection
+
+A duration is written as a string, and CQL refuses it. It takes `P1M2DT3H` with no quotes, and no
+fraction of a second in that form. `Loader.Args` gives a list, a map or a tuple of ClickHouse and
+Cassandra as JSON text, which neither product takes for a placeholder, so a client writes
+those rows as literals. Found with D338.
+
+### Dump a composite type of CockroachDB
+
+A dump of a schema of CockroachDB 26.4.2 that holds the type `pair AS (a int, b text)` writes the schema and
+not the type, and says nothing about it. Found with D338.
+
 ## Servers
 
 ### Finish the native clients of dbrun cli

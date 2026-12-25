@@ -9,7 +9,7 @@ means an agent or a peer session suggested it and a maintainer has not confirmed
 "Open" means nobody has chosen yet. A decision that changes an earlier one
 says so in its status, as "Amends D50", and the earlier one says it back, as
 "Amended by D111". Read the status before the decision.
-153 of them amend or replace an earlier one, and a decision read without its
+154 of them amend or replace an earlier one, and a decision read without its
 amendment is worse than no decision.
 
 A new decision gets the next number and a file of its own. Add its row here.
@@ -320,9 +320,9 @@ file.
 | [D299](D299-a-dump-writes-named-subpartitions-and-more-options.md) | A dump writes named subpartitions and more options | Amends D298 |
 | [D300](D300-a-sqlite-time-column-is-copied-as-the-text-that-it-holds.md) | A SQLite time column is copied as the text that it holds | Decided |
 | [D301](D301-a-copy-loads-the-parent-of-a-row-first.md) | A copy loads the parent of a row first | Decided |
-| [D302](D302-a-basic-dump-is-the-goal-for-most-products-and-the-order-of-them.md) | A basic dump is the goal for most products, and the order of them | Decided |
-| [D303](D303-a-basic-dump-of-clickhouse-and-spanner.md) | A basic dump of ClickHouse and Spanner | Decided |
-| [D304](D304-a-basic-dump-of-seven-more-products.md) | A basic dump of seven more products | Decided, amended by D335 |
+| [D302](D302-a-basic-dump-is-the-goal-for-most-products-and-the-order-of-them.md) | A basic dump is the goal for most products, and the order of them | Decided, amended by D338 |
+| [D303](D303-a-basic-dump-of-clickhouse-and-spanner.md) | A basic dump of ClickHouse and Spanner | Decided, amended by D338 |
+| [D304](D304-a-basic-dump-of-seven-more-products.md) | A basic dump of seven more products | Decided, amended by D335 and D338 |
 | [D305](D305-a-source-only-dump-of-sixteen-products.md) | A source only dump of sixteen products | Decided |
 | [D306](D306-duckdb-reads-the-index-of-a-key-and-the-columns-of-an-index.md) | DuckDB reads the index of a key and the columns of an index | Amends D208 |
 | [D307](D307-the-dialect-says-whether-a-copy-reads-its-rows-from-the-client.md) | The dialect says whether a COPY reads its rows from the client | Decided |
@@ -356,3 +356,4 @@ file.
 | [D335](D335-a-firebird-default-is-the-value-alone.md) | A Firebird default is the value alone | Amends D304 |
 | [D336](D336-cosmos-reads-the-id-and-the-partition-key-as-columns.md) | Cosmos DB reads the id and the partition key as columns | Amends D228 and D233 |
 | [D337](D337-a-change-of-the-own-password-names-the-right-account.md) | A change of the own password names the right account | Amends D56 and D143 |
+| [D338](D338-a-dump-loads-into-the-product-that-it-came-from.md) | A dump loads into the product that it came from | Amends D302, D303 and D304 |

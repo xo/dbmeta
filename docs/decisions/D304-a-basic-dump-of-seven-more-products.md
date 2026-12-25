@@ -1,6 +1,6 @@
 # D304. A basic dump of seven more products
 
-Status: Decided, amended by D335.
+Status: Decided, amended by D335 and D338.
 
 D302 put SAP HANA, Firebird, Exasol, Vertica, Databend, Avatica and Phoenix, and Cassandra and ScyllaDB
 in tier 3. Each one with a model and a container that `dbrun` starts is built here. Apache Phoenix has no

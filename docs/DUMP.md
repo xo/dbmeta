@@ -538,7 +538,9 @@ The batch size and the cap are measured for each product, which is work.
 
 For order, `SelectAll(table, order)` builds the SELECT with the quoted names and an
 ORDER BY the primary key, so a dump is the same twice. A table with no key has the
-physical order and the statement list says it is not reproducible. dbmeta builds
+physical order and the statement list says it is not reproducible. A product
+that cannot order a whole table by its key, such as Cassandra, says so with `Style.UnorderedKey`
+and has the order of the server too (D338). dbmeta builds
 the SELECT and usql runs it, because dbmeta reads no user rows.
 
 Values after the data (Post stage): `setval` for PostgreSQL, a restart value for a

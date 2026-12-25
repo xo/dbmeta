@@ -241,11 +241,12 @@ func (l *Loader) WithColumns(names ...string) (*Loader, error) {
 
 // Ordered says that SelectAll orders the rows by the primary key, so that a dump
 // of the same table is the same twice. A table with no key has the order that the
-// source gives, and a dump of it is not reproducible.
-func (l *Loader) Ordered() bool { return len(l.key) > 0 }
+// source gives, and a dump of it is not reproducible. A product that cannot order a
+// whole table by its key says so with [Style.UnorderedKey].
+func (l *Loader) Ordered() bool { return len(l.key) > 0 && !l.src.UnorderedKey }
 
 // SelectAll writes the statement that reads the rows from the source, with the
-// quoted names of the source and the order of the primary key. The client runs it
+// quoted names of the source and the order of the primary key, if Ordered says so. The client runs it
 // and passes each row to Insert or Args. dbmeta reads no row itself.
 func (l *Loader) SelectAll() string {
 	// A loader made by NewTargetLoader has no style of a source to write with.
@@ -278,7 +279,7 @@ func (l *Loader) SelectAll() string {
 		return l.parentFirst(cols)
 	}
 	sql := "SELECT " + strings.Join(cols, ", ") + " FROM " + l.qualifySource() + alias
-	if len(l.key) > 0 {
+	if l.Ordered() {
 		key := make([]string, len(l.key))
 		for i, name := range l.key {
 			key[i] = l.src.Quote(name)
@@ -544,10 +545,16 @@ func (l *Loader) literal(c loadColumn, v any, vars *variables) (string, error) {
 	case time.Time:
 		return l.timeLiteral(c.to.Kind, x)
 	case string:
-		if c.to.Kind == Decimal && l.dst.DecimalLiteral != nil {
+		// A decimal with no declared digits goes in a column of a float, which the plain
+		// digits fit.
+		if c.to.Kind == Decimal && c.to.Precision > 0 && l.dst.DecimalLiteral != nil {
 			return l.dst.DecimalLiteral(x), nil
 		}
 		if c.to.Kind == Decimal || c.to.Kind == Integer || c.to.Kind == BigInteger {
+			return x, nil
+		}
+		// The text is the text of a uuid here, because convert refuses any other.
+		if c.to.Kind == UUID && l.dst.BareUUID {
 			return x, nil
 		}
 		// The text of an expression that builds the value is the value.
