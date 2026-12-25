@@ -1,6 +1,10 @@
 # What dbtpl Reads, and What dbmeta Added
 
-`dbtpl` generates Go code from a database schema. It reads metadata with
+`dbtpl` v1.3.0 and later read every schema fact through `dbmeta`. This document is the
+measurement from before that change, and it is kept as the record. It describes `dbtpl` as it was
+then.
+
+`dbtpl` generates Go code from a database schema. It read metadata with
 queries of its own, in `models/*.dbtpl.go`, dispatched through a `Loader` struct
 of function fields in `loader/loader.go`.
 

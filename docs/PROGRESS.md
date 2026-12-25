@@ -7,7 +7,41 @@ in [`decisions/`](decisions/README.md).
 
 ## Where the work stands
 
-dbmeta has fifteen tagged releases. v0.1.0 was tagged on dd70b7a on 2026-10-02, v0.2.0
+This section was written on 2026-12-25. The newest release is v0.55.11, on fc1de78. The main branch has
+these changes after it, and no release has them:
+
+- The reserved words of MariaDB 13.0 and Oracle 11g (D329). The nightly run failed on both
+  releases from 2026-12-12 to 2026-12-24 because of them.
+- `.github/workflows/release.yml`, which publishes a release when a version tag is pushed (D332).
+  It has never run.
+- A test that moves rows between SQLite and DuckDB in zones that are not UTC (D300).
+
+The next release is v0.55.12. Before the tag, the nightly run must pass on the main branch.
+
+There are 47 native models. usql v0.9.7 and dbtpl v1.4.2 are the newest releases of the two
+consumers, and both read their metadata through dbmeta. The `dump` package is in every release
+since v0.37.0, and `DUMP.md` says which products it covers.
+
+A maintainer must decide which image pins move (D235, D330) and whether CI loads the Chinook and
+booktest fixtures. Both are in [`BACKLOG.md`](BACKLOG.md), with the rest of the work that is known
+and not done.
+
+## The releases after v0.15.0
+
+| Releases | Dates | What they hold |
+| --- | --- | --- |
+| v0.16.0 to v0.24.0 | 2026-10-31 to 2026-11-02 | the hosted tests on the drivers of dbimp, `dbrun fixture`, Oracle Autonomous Database and Oracle 19c in `dbrun`, and the syntax facts of Oracle and ClickHouse |
+| v0.25.0 to v0.36.0 | 2026-11-04 to 2026-11-08 | the northwind and movies fixtures, `Classify`, the Kubernetes clusters of `dbrun`, and the end of GizmoSQL and H2 |
+| v0.37.0 to v0.50.0 | 2026-11-08 to 2026-11-11 | the `dump` package, from its first four products to the basic and the source only dumps (D274 to D305) |
+| v0.50.1 to v0.54.1 | 2026-11-27 to 2026-12-09 | the newest container pins (D307), the facts that usql prints, and quoting for each dialect |
+| v0.55.0 to v0.55.11 | 2026-12-12 to 2026-12-19 | the Chinook and booktest fixtures, the columns of table functions, `Dialect.Reserved` (D329), the pins of D330, and the read only dialects (D331) |
+
+## The record up to 2026-11-10
+
+The rest of this file was written before 2026-11-10 and is kept as the record. It says what was true
+then, so it calls some work unreleased or in progress that is released now.
+
+dbmeta had fifteen tagged releases. v0.1.0 was tagged on dd70b7a on 2026-10-02, v0.2.0
 on 39b74b2 and v0.3.0 on 7cbe9bf on 2026-10-07, v0.4.0 on 9388928, v0.5.0 on
 8f3115b, v0.6.0 on 90d0261 and v0.7.0 on abe2ca1 on 2026-10-08, and v0.8.0 on
 cf48e36, v0.9.0 on 609c60b and v0.10.0 on 288a868 on 2026-10-09. v0.11.0 on
@@ -152,7 +186,7 @@ the questions of the surveys in D176. The `DynamoDB` dialect is now
 `dynamodb`, and the DSN of every DynamoDB entry ends with `tls=false`. The
 test module pins dbimp v0.14.0 and dburl v0.46.0.
 
-In progress:
+In progress at that time:
 
 - The Spanner dialect is built and measured on Spanner Omni 2026.r4-lts and on
   Cloud Spanner (D216, D219): 22 of the 65 kinds, with the conformance and the
@@ -236,7 +270,7 @@ In progress:
   databases, one at a time, which usql said will follow.
 - Known and not done is in `BACKLOG.md`.
 
-## Waiting
+## Waiting at that time
 
 - usql sends what it finds against the new fields, and the next database to
   bring to psql's level.

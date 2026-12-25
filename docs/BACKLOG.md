@@ -221,13 +221,11 @@ model now (D222), and its usql driver keeps the same rule for the semicolon.
 D230 moved the placeholder, the version text and the query and scan flags.
 What is left is these rules, the InfluxDB and csvq versions, and the semicolon.
 
-### usql reads metadata through dbmeta
+### Measure usql again, now that it reads dbmeta
 
-usql's W21 moved its describe commands, its version and \password onto
-dbmeta, and its W31 wires up every psql describe command in
-[`COMMANDS.md`](COMMANDS.md). Both are staged in usql and not committed.
-When W31 lands, update the column "usql today" in COMMANDS.md, and what
-[`USQL.md`](USQL.md) says usql answers.
+usql reads its metadata through dbmeta. The column "usql today" in
+[`COMMANDS.md`](COMMANDS.md), and what [`USQL.md`](USQL.md) says usql answers, were
+measured before that change. Measure both again on the current usql.
 
 ### Move usql's \copy statements here
 
@@ -235,12 +233,6 @@ D230 moved the placeholder of \copy here, as `Dialect.Placeholder`. The probe of
 the columns of a table, `SELECT * FROM t WHERE 1=0`, is still in usql's drivers.
 It is not a read of the catalog, so it needs a decision beside D56 before any
 of it lands here.
-
-### dbtpl reads metadata through dbmeta
-
-[`DBTPL.md`](DBTPL.md) holds which of the nine reads `dbtpl` needs each model
-answers, and whether `dbtpl` can generate from each database. `dbtpl` does
-not read `dbmeta` yet.
 
 ## Models
 

@@ -368,7 +368,7 @@ Everything else is in [`docs/`](docs/):
 | [`DBTPL.md`](docs/DBTPL.md) | The same measurement for `dbtpl`. |
 | [`DBRUN.md`](docs/DBRUN.md) | How to use `dbrun`, the command that starts the databases the tests run against, and the rules for sharing one machine. |
 | [`CONTAINERS.md`](docs/CONTAINERS.md) | How to add a container or a virtual machine that `dbrun` can start. |
-| [`DUMP.md`](docs/DUMP.md) | The design for dumping a database and copying data between databases, decided in D274 and not built. |
+| [`DUMP.md`](docs/DUMP.md) | How the `dump` package writes the statements that dump a database or copy its data to another product, and where the code differs from the design of D274. |
 | [`BACKLOG.md`](docs/BACKLOG.md) | Work that is known and not done, with the decision or the measurement that found each item. |
 | [`PROGRESS.md`](docs/PROGRESS.md) | Where the work stands, so that a session that ends or crashes can resume. |
 | [`WINDOWS.md`](docs/WINDOWS.md) | The Windows machines that host the SQL Server releases with no Linux container, and why each of them is awkward. |

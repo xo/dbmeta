@@ -14,8 +14,8 @@ statement and its escaping are per product knowledge and a password cannot be
 bound as a parameter. `Dialect.DescribeResult` and `Dialect.TypeNames` build the
 statements that describe the columns of a query and name their types. None of
 them takes a database or runs anything, so everything `dbmeta` executes is still
-a read. A dump is built the same way, as statements that the client runs, and
-none of it exists yet. Do not widen that further. See D56, D273 and D274.
+a read. The `dump` package builds a dump the same way, as statements that the client
+runs. Do not widen that further. See D56, D273 and D274.
 
 Every quoting rule lives here, and none in a consumer. A rule two products
 share goes in the root package, as `QuoteLiteral` and `QuoteIdentifier` do,
@@ -77,7 +77,7 @@ Then by what you are doing:
 | writing a document, a code comment, an error message or a commit message | the `simple-english` skill. Load it first. See below, under Writing documentation |
 | writing or reviewing Go code | the `go-pedantry` skill. Load it first. See Standing rules |
 | looking for work that is known and not done | `docs/BACKLOG.md` |
-| asking how a dump or a copy between databases fits | `docs/DUMP.md` and D274. The design is decided and nothing is built |
+| asking how a dump or a copy between databases fits | `docs/DUMP.md` and D274. The `dump` package is built, and `docs/DUMP.md` says for which products |
 | resuming a session that ended or crashed | `docs/PROGRESS.md`, which says where the work stands |
 | adding or updating an agent skill | `CONTRIBUTING.md`, under Agent skills, D89 and D110 |
 

@@ -57,12 +57,12 @@ of this file.
 
 ## What exists today
 
-`models/` holds 46 native models: arangodb, athena, avatica, bigquery, cassandra, clickhouse,
+`models/` holds 47 native models: arangodb, athena, avatica, bigquery, cassandra, clickhouse,
 cockroachdb, couchbase, cosmos, cratedb, databend, databricks, drill, druid, duckdb,
 elasticsearch, exasol, firebird, hana, hive, impala, influxdb,
-influxql, libsql, mysql, neo4j, opensearch, oracle, postgres, presto, questdb,
+influxql, libsql, maxcompute, mysql, neo4j, opensearch, oracle, postgres, presto, questdb,
 redshift, rqlite, singlestore, snowflake, solr, spanner, sqlite3, sqlserver, surrealdb,
-tidb, trino, vertica, vitess and ydb. ScyllaDB is a flavor of the Cassandra
+tablestore, tidb, trino, vertica, vitess and ydb. ScyllaDB is a flavor of the Cassandra
 model and MySQL a flavor of the MariaDB one. `models/informationschema` is the
 shared model for any database with a standard `information_schema`, and no
 native model builds on it. `COVERAGE.md` holds what each one answers.
@@ -76,8 +76,8 @@ usql reaches and the emulators of hosted services (D118). `dbrun list staged`
 names every one. It knows the embedded databases too, including two, chai and csvq, that
 have no model yet (D116 and D119). `README.md` holds the support tiers.
 
-`usql` reads `dbmeta` in work that is staged and not committed, and `dbtpl`
-does not read it yet. `USQL.md` and `DBTPL.md` hold what each gains, and `BACKLOG.md` holds that work.
+`usql` and `dbtpl` both read their metadata through `dbmeta`. `USQL.md` and `DBTPL.md` hold what was
+measured before each one moved.
 
 ## What existed at the start
 
