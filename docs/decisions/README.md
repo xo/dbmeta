@@ -9,7 +9,7 @@ means an agent or a peer session suggested it and a maintainer has not confirmed
 "Open" means nobody has chosen yet. A decision that changes an earlier one
 says so in its status, as "Amends D50", and the earlier one says it back, as
 "Amended by D111". Read the status before the decision.
-149 of them amend or replace an earlier one, and a decision read without its
+150 of them amend or replace an earlier one, and a decision read without its
 amendment is worse than no decision.
 
 A new decision gets the next number and a file of its own. Add its row here.
@@ -161,7 +161,7 @@ file.
 | [D140](D140-databend-reads-its-system-database.md) | Databend reads its system database | Decided |
 | [D141](D141-singlestore-shares-the-mysql-model.md) | SingleStore shares the mysql model, and runs with no license | Amends D118 |
 | [D142](D142-ql-is-removed.md) | ql is removed | Amends D116, D119 and D129 |
-| [D143](D143-a-dialect-says-how-its-sql-is-written.md) | A dialect says how its SQL is written | Decided, amended by D230, D238, D249, D250, D251, D252, D258, D261, D266, D312 and D329 |
+| [D143](D143-a-dialect-says-how-its-sql-is-written.md) | A dialect says how its SQL is written | Decided, amended by D230, D238, D249, D250, D251, D252, D258, D261, D266, D312, D329 and D334 |
 | [D144](D144-snowflake-and-redshift-are-written-before-they-run.md) | Snowflake and Redshift are written before they run | Decided, amended by D182 and D190 |
 | [D145](D145-impala-runs-in-one-container.md) | Impala runs in one container | Amends D118 |
 | [D146](D146-a-query-can-walk-several-statements.md) | A query can walk several statements | Amends D47 and D67, amended by D159, D175 and D242 |
@@ -352,3 +352,4 @@ file.
 | [D331](D331-a-dialect-says-that-its-driver-is-read-only.md) | A dialect says that its driver is read only | Amends D274 |
 | [D332](D332-a-pushed-tag-publishes-the-release.md) | A pushed tag publishes the release | Decided |
 | [D333](D333-the-pins-that-waited-are-settled-and-the-nightly-run-loads-fixtures.md) | The pins that waited are settled, and the nightly run loads fixtures | Amends D330 |
+| [D334](D334-syntax-says-which-dialects-nest-block-comments.md) | Syntax says which dialects nest block comments | Amends D143 |

@@ -158,10 +158,7 @@ func lex(stmt string, syn Syntax) []token {
 				i++
 			}
 		case syn.BlockComments && hasPrefix(i, "/*"):
-			i = indexRunes(rs, i+2, "*/")
-			if i < len(rs) {
-				i += 2
-			}
+			i = skipComment(rs, i, syn.NestedComments)
 		case r == '\'' || r == '"':
 			i = skipTo(i, r, true, syn.BackslashEscapes)
 			toks = append(toks, token{kind: 'o', depth: depth})
@@ -200,6 +197,26 @@ func lex(stmt string, syn Syntax) []token {
 		}
 	}
 	return toks
+}
+
+// skipComment returns the index after the block comment that opens at i, and
+// len(rs) when it is never closed. Where nested is true, a comment inside it
+// must close first.
+func skipComment(rs []rune, i int, nested bool) int {
+	depth := 1
+	for i += 2; i+1 < len(rs); i++ {
+		switch {
+		case rs[i] == '*' && rs[i+1] == '/':
+			i++
+			if depth--; depth == 0 {
+				return i + 1
+			}
+		case nested && rs[i] == '/' && rs[i+1] == '*':
+			i++
+			depth++
+		}
+	}
+	return len(rs)
 }
 
 // indexRunes returns the index of the first sub at or after from, and

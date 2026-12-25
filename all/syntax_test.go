@@ -151,3 +151,14 @@ func TestReserved(t *testing.T) {
 		}
 	}
 }
+
+// TestNestedCommentsNeedsBlockComments checks that no model says that comments nest
+// where it says that there are none. See D334.
+func TestNestedCommentsNeedsBlockComments(t *testing.T) {
+	t.Parallel()
+	for _, d := range dbmeta.Dialects() {
+		if syn, ok := d.Syntax(); ok && syn.NestedComments && !syn.BlockComments {
+			t.Errorf("%s: NestedComments is true and BlockComments is false", d)
+		}
+	}
+}

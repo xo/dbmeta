@@ -278,6 +278,12 @@ The nightly job loads both fixtures on PostgreSQL, MySQL, MariaDB and Oracle (D3
 Nightly release, and CI does not run SAP HANA, which also needs a usql built with the `saphana`
 tag. A person runs `dbrun test --fixtures` on them. See D316, D317 and D324.
 
+### Ask Redshift, MaxCompute and Tablestore if comments nest
+
+`Syntax.NestedComments` is false for the three, and nobody ran the probe on them (D334). Run
+`TestNestedCommentsIsMeasured` on Redshift first, because it comes from PostgreSQL. The test has no
+entry for the three services yet.
+
 ### Measure the reserved words on the releases that were not run
 
 D329 records the releases that the lists were measured on. Oracle 19c, SQL Server

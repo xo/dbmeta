@@ -58,7 +58,7 @@ func init() {
 			dbmeta.TimeStampZone: {"TIMESTAMPTZ"},
 		}),
 		IsBinary: dbmeta.BinaryNames("BYTEA"),
-		Syntax:   dbmeta.Syntax{DashComments: true, DollarQuotes: true, BlockComments: true, BeginEndBlocks: true},
+		Syntax:   dbmeta.Syntax{DashComments: true, DollarQuotes: true, BlockComments: true, NestedComments: true, BeginEndBlocks: true},
 		// RETURNING sends the changed rows to the client (D264).
 		// COPY FROM STDIN reads its rows from the client (D307).
 		Statements:     dbmeta.Statements{Returning: dbmeta.ReturningRows, CopyFromStdin: true},

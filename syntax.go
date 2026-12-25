@@ -15,6 +15,11 @@ type Syntax struct {
 	DollarQuotes bool
 	// BlockComments is a comment between /* and */.
 	BlockComments bool
+	// NestedComments says that a block comment can hold another one, so that
+	// `/* a /* b */ c */` is one comment. PostgreSQL, SQL Server and DuckDB
+	// read it so. In a product that does not, the first */ ends the comment. It
+	// is true only where BlockComments is. See D334.
+	NestedComments bool
 	// SlashComments is a comment from // to the end of the line.
 	SlashComments bool
 	// HashComments is a comment from # to the end of the line.

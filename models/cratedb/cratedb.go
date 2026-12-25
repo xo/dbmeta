@@ -54,6 +54,8 @@ func init() {
 	info.TypeNames = nil
 	// CrateDB has no stored program.
 	info.Syntax.BeginEndBlocks = false
+	// CrateDB has a parser of its own, and the first */ ends a comment. See D334.
+	info.Syntax.NestedComments = false
 	dbmeta.RegisterDialect(dbmeta.CrateDB, &info)
 	register()
 }

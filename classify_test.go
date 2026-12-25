@@ -125,6 +125,16 @@ func TestClassify(t *testing.T) {
 		// every statement is a query
 		{dbmeta.Neo4j, "create (n)", "CREATE", true},
 		{dbmeta.Neo4j, "", "EXEC", true},
+		// a comment inside a comment, where they nest and where they do not
+		{dbmeta.PostgreSQL, "/* a /* n */ b */ insert into t values (1) returning id", "INSERT", true},
+		{dbmeta.PostgreSQL, "/* a /* n */ b */ select 'x'", "SELECT", true},
+		{dbmeta.DuckDB, "/* a /* n */ b */ insert into t values (1) returning id", "INSERT", true},
+		{dbmeta.SQLServer, "/*/* n */*/ insert into t (a) output inserted.id values (1)", "INSERT", true},
+		{dbmeta.PostgreSQL, "/*/ a */ select 1", "SELECT", true},
+		{dbmeta.PostgreSQL, "/**/ select 1", "SELECT", true},
+		{dbmeta.PostgreSQL, "insert into t values (1) /* a /* n */ returning id", "INSERT", false},
+		{dbmeta.MySQL, "/* a /* n */ select 1", "SELECT", true},
+		{dbmeta.SQLite3, "insert into t values (1) /* a /* n */ returning id", "INSERT", true},
 		// a dialect with no model
 		{dbmeta.Dialect("no-such-dialect"), "select 1", "SELECT", true},
 		{dbmeta.Dialect("no-such-dialect"), "insert into t values (1) returning id", "INSERT", false},
