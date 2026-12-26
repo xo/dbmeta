@@ -22,6 +22,12 @@ import (
 //
 // A table pattern with a dot, such as app.%, is matched against the schema and
 // the table together.
+//
+// With a list of Tables, the snapshot has only the types, sequences, routines and
+// other objects that these tables and views use, and the objects that those use. An
+// object is used when its name is in a text of the catalog, such as the type of a column,
+// a default, a check, an index, a trigger, a policy or the body of a routine. The
+// extensions all stay. ExcludeTables alone leaves out nothing but the tables. See D340.
 type Filter struct {
 	// Schemas and Tables are the names to include.
 	Schemas []string
@@ -127,7 +133,8 @@ type reader struct {
 	tableTypes map[tableKey]*Table
 	// source is the source of the stored objects of a product that keeps it by line.
 	source map[sourceKey]string
-	// skipped are the objects that readObjects saw and did not read.
+	// skipped are the objects of a schema, and not of a table, that the reader saw and did
+	// not read.
 	skipped []Skipped
 	// flagged are the columns that the catalog flags as part of the primary key, for a
 	// product that gives the key in no other way. See [Style.PrimaryKeyFromColumns].
@@ -145,14 +152,19 @@ type reader struct {
 
 // args is the argument that narrows a query to the one schema or table that the
 // filter names, when it names exactly one. The filter is applied again over the
-// rows, because a query takes one pattern and the filter takes a list.
+// rows, because a query takes one pattern and the filter takes a list. An escaped
+// character goes to the query as _, because LIKE of Oracle has no escape and finds
+// nothing for a pattern with a backslash.
 func (r *reader) args() dbmeta.Args {
 	a := dbmeta.Args{WithSystem: r.filter.WithSystem}
 	if len(r.filter.Schemas) == 1 {
-		a.Schema = r.filter.Schemas[0]
+		a.Schema = escaped.ReplaceAllString(r.filter.Schemas[0], "_")
 	}
 	return a
 }
+
+// escaped matches a backslash and the character that it makes plain.
+var escaped = regexp.MustCompile(`\\.`)
 
 // collect reads every row of a query. A query that the product does not answer
 // gives no rows and no error.
@@ -415,6 +427,14 @@ func (r *reader) read(ctx context.Context, snap *Snapshot) error {
 	if err := r.readUnwritten(ctx, a, kept, snap, byName); err != nil {
 		return err
 	}
+	if len(r.filter.Tables) > 0 {
+		used := snap.narrow()
+		r.skipped = slices.DeleteFunc(r.skipped, func(v Skipped) bool {
+			name, _, _ := strings.Cut(v.Name, "(")
+			return !used.has(name)
+		})
+	}
+	snap.Skipped = append(snap.Skipped, r.skipped...)
 	if err := r.readGrants(ctx, a, snap); err != nil {
 		return err
 	}
@@ -425,7 +445,6 @@ func (r *reader) read(ctx context.Context, snap *Snapshot) error {
 		dropOracleSystemObjects(snap)
 		snap.Schemas = slices.DeleteFunc(snap.Schemas, func(s Schema) bool { return s.empty() })
 	}
-	snap.Skipped = append(snap.Skipped, r.skipped...)
 	slices.SortFunc(snap.Skipped, func(a, b Skipped) int {
 		return cmp.Or(cmp.Compare(a.Schema, b.Schema), cmp.Compare(a.Name, b.Name))
 	})
@@ -1338,7 +1357,7 @@ func (r *reader) readUnwritten(ctx context.Context, a dbmeta.Args, kept map[tabl
 			}
 			t, ok := kept[tableKey{p.Schema, p.Table}]
 			if !ok || (r.m.Dialect() != dbmeta.PostgreSQL && r.m.Dialect() != dbmeta.SQLServer) {
-				r.skipped = append(r.skipped, Skipped{Schema: p.Schema, Name: p.Table + "." + p.Name, Kind: "policy",
+				snap.Skipped = append(snap.Skipped, Skipped{Schema: p.Schema, Name: p.Table + "." + p.Name, Kind: "policy",
 					Reason: "the dump does not write a row level security policy"})
 				continue
 			}
@@ -1643,6 +1662,11 @@ func (r *reader) readGrants(ctx context.Context, a dbmeta.Args, snap *Snapshot) 
 		switch g.ObjectType {
 		case "table", "view", "materialized view", "foreign table", "partitioned table":
 			if !r.wantTable(g.Schema, g.Object) {
+				continue
+			}
+		default:
+			// A grant on a schema, or on an object that the selected tables do not use.
+			if len(r.filter.Tables) > 0 && !snap.holds(g.Schema, g.Object) {
 				continue
 			}
 		}

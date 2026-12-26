@@ -30,12 +30,10 @@ those rows as literals. Found with D338.
 A dump of a schema of CockroachDB 26.4.2 that holds the type `pair AS (a int, b text)` writes the schema and
 not the type, and says nothing about it. Found with D338.
 
-### Leave out what the selected tables do not need
+### Keep the schema collection of an xml column
 
-`dump.Read` with a filter of tables reads the types, the sequences and the routines of the whole
-schema, so `usql --dump --table` writes them all. usql asked for this on 2026-12-26 and plans it
-for v0.23.0. Decide which of those objects a selected table depends on: the type of a column, the
-sequence of a default, and the function of a default, a check or a trigger.
+A column of SQL Server with the type `xml(app.doc)` reads as `xml`, so a dump writes a column that takes any
+XML, and says nothing about it. `sys.columns.xml_collection_id` and `is_xml_document` hold the rest. Found with D340.
 
 ### Make the Oracle copy of northwind compare equal
 

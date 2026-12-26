@@ -1,6 +1,6 @@
 # D274. A dump is built here as statements and run by the client
 
-Status: Amends D5, D56 and D273, amended by D310, D331 and D339.
+Status: Amends D5, D56 and D273, amended by D310, D331, D339 and D340.
 
 usql asked on 2026-11-08 for a `\dump` command, a `--dump` flag, a target
 dialect and a rewritten `\copy`, and dbmeta proposed a design in

@@ -635,6 +635,11 @@ small, and passes one include pattern to the query when there is only one. Colum
 for every table in a schema come from one query, not one query for each table. This
 still needs the cost test of D47 against a catalog with thousands of tables.
 
+A filter that names tables keeps only the types, sequences, routines and other objects that these tables and
+views use, and the ones that those use. The reader finds them by name in the texts of the catalog. The
+extensions all stay. A foreign key to a table that is not selected stays too, and it needs that table
+in the target. See D340.
+
 ## What to copy and what to avoid
 
 This part is from memory of these tools and has not been checked against them.

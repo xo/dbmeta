@@ -9,7 +9,7 @@ means an agent or a peer session suggested it and a maintainer has not confirmed
 "Open" means nobody has chosen yet. A decision that changes an earlier one
 says so in its status, as "Amends D50", and the earlier one says it back, as
 "Amended by D111". Read the status before the decision.
-155 of them amend or replace an earlier one, and a decision read without its
+156 of them amend or replace an earlier one, and a decision read without its
 amendment is worse than no decision.
 
 A new decision gets the next number and a file of its own. Add its row here.
@@ -292,7 +292,7 @@ file.
 | [D271](D271-a-cluster-node-gets-a-higher-process-limit.md) | A cluster node gets a higher process limit | Amends D269 |
 | [D272](D272-a-function-or-an-operator-is-matched-by-the-types-of-its-arguments.md) | A function or an operator is matched by the types of its arguments | Decided |
 | [D273](D273-a-statement-that-describes-a-result-is-built-here-and-run-by-the-caller.md) | A statement that describes a result is built here and run by the caller | Amends D56, amended by D274 |
-| [D274](D274-a-dump-is-built-here-as-statements-and-run-by-the-client.md) | A dump is built here as statements and run by the client | Amends D5, D56 and D273, amended by D310, D331 and D339 |
+| [D274](D274-a-dump-is-built-here-as-statements-and-run-by-the-client.md) | A dump is built here as statements and run by the client | Amends D5, D56 and D273, amended by D310, D331, D339 and D340 |
 | [D275](D275-dump-names-the-types-of-dbimp-and-imports-none-of-them.md) | dump names the types of dbimp and imports none of them | Decided |
 | [D276](D276-the-mysql-model-reads-what-a-dump-needs-of-a-column-and-a-key.md) | The MySQL model reads what a dump needs of a column and a key | Decided |
 | [D277](D277-databases-whose-image-fails-to-pull-are-not-in-ci.md) | Databases whose image fails to pull are not in CI | Amends D40, D42 and D119 |
@@ -358,3 +358,4 @@ file.
 | [D337](D337-a-change-of-the-own-password-names-the-right-account.md) | A change of the own password names the right account | Amends D56 and D143 |
 | [D338](D338-a-dump-loads-into-the-product-that-it-came-from.md) | A dump loads into the product that it came from | Amends D302, D303 and D304 |
 | [D339](D339-the-faults-that-the-shop-database-showed.md) | The faults that the shop database showed | Amends D255, D274 and D298 |
+| [D340](D340-a-dump-of-some-tables-holds-only-what-they-use.md) | A dump of some tables holds only what they use | Amends D274 |

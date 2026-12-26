@@ -7,7 +7,7 @@ in [`decisions/`](decisions/README.md).
 
 ## Where the work stands
 
-This section was written on 2026-12-26. The newest release is v0.55.15, on c8aad14. A pushed
+This section was written on 2026-12-27. The newest release is v0.56.0, on a928b19. A pushed
 version tag publishes the release (D332).
 
 There are 47 native models. usql v0.22.1 and dbtpl v1.4.7 are the newest releases of the two
@@ -28,6 +28,7 @@ and not done.
 | v0.50.1 to v0.54.1 | 2026-11-27 to 2026-12-09 | the newest container pins (D307), the facts that usql prints, and quoting for each dialect |
 | v0.55.0 to v0.55.11 | 2026-12-12 to 2026-12-19 | the Chinook and booktest fixtures, the columns of table functions, `Dialect.Reserved` (D329), the pins of D330, and the read only dialects (D331) |
 | v0.55.12 to v0.55.15 | 2026-12-25 to 2026-12-26 | the Firebird defaults (D335), the columns of Cosmos DB (D336), a change of the own password (D337), and dumps that load into the product that they came from (D338) |
+| v0.56.0 | 2026-12-26 | the statement of a routine, faster statements of Oracle, and enums and `datetime2` in DuckDB (D339) |
 
 ## The record up to 2026-11-10
 
