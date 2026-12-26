@@ -7,19 +7,10 @@ in [`decisions/`](decisions/README.md).
 
 ## Where the work stands
 
-This section was written on 2026-12-25. The newest release is v0.55.11, on fc1de78. The main branch has
-these changes after it, and no release has them:
+This section was written on 2026-12-26. The newest release is v0.55.15, on c8aad14. A pushed
+version tag publishes the release (D332).
 
-- The reserved words of MariaDB 13.0 and Oracle 11g (D329). The nightly run failed on both
-  releases from 2026-12-12 to 2026-12-24 because of them.
-- `.github/workflows/release.yml`, which publishes a release when a version tag is pushed (D332).
-  It has never run.
-- Solr 9.11.0 and ClickHouse 26.3 in place of 9.10.1 and 25.3, and the fixtures in the nightly run (D333).
-- A test that moves rows between SQLite and DuckDB in zones that are not UTC (D300).
-
-The next release is v0.55.12. Before the tag, the nightly run must pass on the main branch.
-
-There are 47 native models. usql v0.21.6 and dbtpl v1.4.2 are the newest releases of the two
+There are 47 native models. usql v0.22.1 and dbtpl v1.4.7 are the newest releases of the two
 consumers, and both read their metadata through dbmeta. The `dump` package is in every release
 since v0.37.0, and `DUMP.md` says which products it covers.
 
@@ -36,6 +27,7 @@ and not done.
 | v0.37.0 to v0.50.0 | 2026-11-08 to 2026-11-11 | the `dump` package, from its first four products to the basic and the source only dumps (D274 to D305) |
 | v0.50.1 to v0.54.1 | 2026-11-27 to 2026-12-09 | the newest container pins (D307), the facts that usql prints, and quoting for each dialect |
 | v0.55.0 to v0.55.11 | 2026-12-12 to 2026-12-19 | the Chinook and booktest fixtures, the columns of table functions, `Dialect.Reserved` (D329), the pins of D330, and the read only dialects (D331) |
+| v0.55.12 to v0.55.15 | 2026-12-25 to 2026-12-26 | the Firebird defaults (D335), the columns of Cosmos DB (D336), a change of the own password (D337), and dumps that load into the product that they came from (D338) |
 
 ## The record up to 2026-11-10
 

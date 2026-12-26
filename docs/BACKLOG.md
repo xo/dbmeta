@@ -30,6 +30,19 @@ those rows as literals. Found with D338.
 A dump of a schema of CockroachDB 26.4.2 that holds the type `pair AS (a int, b text)` writes the schema and
 not the type, and says nothing about it. Found with D338.
 
+### Leave out what the selected tables do not need
+
+`dump.Read` with a filter of tables reads the types, the sequences and the routines of the whole
+schema, so `usql --dump --table` writes them all. usql asked for this on 2026-12-26 and plans it
+for v0.23.0. Decide which of those objects a selected table depends on: the type of a column, the
+sequence of a default, and the function of a default, a check or a trigger.
+
+### Find why the parity of CockroachDB failed once
+
+`TestPrivilegeParity/cockroachdb/same/owner` reported more rows of extended statistics than the
+administrator has, in one run of the whole suite on 26.4.2. The test passes alone. A table that
+an earlier test left is one possible cause, and nobody checked it. Found with D338.
+
 ## Servers
 
 ### Finish the native clients of dbrun cli

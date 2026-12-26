@@ -278,8 +278,8 @@ jobs:
       # checksum are pinned. See D333.
       - name: Install usql
         env:
-          USQL_VERSION: 0.21.6
-          USQL_SHA256: 046b25a4ce8d16b200d38a47e85c45c5eb694eb5ae071a21436d39fe08a897bc
+          USQL_VERSION: 0.22.1
+          USQL_SHA256: 248b6e7f4cc5b10944f455bb31de2b2497cded354358ad297e53eb5de61fb3c1
         run: |
           file="usql_static-$USQL_VERSION-linux-amd64.tar.bz2"
           cd "${{ runner.temp }}"
