@@ -19,9 +19,10 @@ func TestARoutineDefinitionCreatesTheRoutine(t *testing.T) {
 		dialect dbmeta.Dialect
 		open    func(*testing.T) *sql.DB
 		// current reads the schema that the function goes in.
-		current       string
-		create        []string
-		drop          string
+		current string
+		create  []string
+		// drop removes the function, and other the one whose name is like it.
+		drop, other   string
 		routine, call string
 	}{
 		{
@@ -29,13 +30,13 @@ func TestARoutineDefinitionCreatesTheRoutine(t *testing.T) {
 			create: []string{"DROP FUNCTION IF EXISTS def_total", "DROP FUNCTION IF EXISTS defxtotal",
 				"CREATE FUNCTION def_total(a int, b int) RETURNS int DETERMINISTIC RETURN a + b",
 				"CREATE FUNCTION defxtotal(z int) RETURNS int DETERMINISTIC RETURN z"},
-			drop: "DROP FUNCTION def_total", routine: "def_total", call: "SELECT def_total(2, 3)",
+			drop: "DROP FUNCTION def_total", other: "DROP FUNCTION defxtotal", routine: "def_total", call: "SELECT def_total(2, 3)",
 		},
 		{
 			name: "oracle", dialect: dbmeta.Oracle, open: openOracle, current: "SELECT USER FROM dual",
 			create: []string{"CREATE OR REPLACE FUNCTION def_total(a NUMBER, b NUMBER) RETURN NUMBER IS\nBEGIN\n  RETURN a + b;\nEND;",
 				"CREATE OR REPLACE FUNCTION defxtotal(z NUMBER) RETURN NUMBER IS BEGIN RETURN z; END;"},
-			drop: "DROP FUNCTION def_total", routine: "DEF_TOTAL", call: "SELECT def_total(2, 3) FROM dual",
+			drop: "DROP FUNCTION def_total", other: "DROP FUNCTION defxtotal", routine: "DEF_TOTAL", call: "SELECT def_total(2, 3) FROM dual",
 		},
 		{
 			name: "duckdb", dialect: dbmeta.DuckDB, open: openDuckDBAt, current: "SELECT current_schema()",
@@ -46,13 +47,15 @@ func TestARoutineDefinitionCreatesTheRoutine(t *testing.T) {
 			name: "postgres", dialect: dbmeta.PostgreSQL, open: open, current: "SELECT current_schema()",
 			create: []string{"CREATE OR REPLACE FUNCTION def_total(a int, b int) RETURNS int LANGUAGE sql AS 'SELECT a + b'",
 				"CREATE OR REPLACE FUNCTION defxtotal(z int) RETURNS int LANGUAGE sql AS 'SELECT z'"},
-			drop: "DROP FUNCTION def_total", routine: "def_total", call: "SELECT def_total(2, 3)",
+			// PostgreSQL 9.6 needs the types of the arguments.
+			drop: "DROP FUNCTION def_total(int, int)", other: "DROP FUNCTION defxtotal(int)",
+			routine: "def_total", call: "SELECT def_total(2, 3)",
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			db := tt.open(t)
 			t.Cleanup(func() {
-				for _, s := range []string{tt.drop, "DROP FUNCTION defxtotal"} {
+				for _, s := range []string{tt.drop, tt.other} {
 					// The context of the test has ended here, and the copy of DuckDB is a file
 					// that goes away.
 					if tt.dialect == dbmeta.DuckDB {
