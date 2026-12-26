@@ -92,7 +92,7 @@ func registerExtra() {
 	// points at. D46 added this kind because both consumers need it.
 	dbmeta.ConstraintColumns.Register(dbmeta.Oracle, &dbmeta.Binding[dbmeta.ConstraintColumn]{
 		Stmt: dbmeta.Stmt{
-			always(`SELECT SYS_CONTEXT('USERENV', 'DB_NAME') AS "catalog"`),
+			always(`SELECT /*+ ` + noFeedback + ` */ SYS_CONTEXT('USERENV', 'DB_NAME') AS "catalog"`),
 			always(`, cc.owner AS "schema"`),
 			always(`, cc.table_name AS "table"`),
 			always(`, cc.constraint_name AS "constraint"`),
@@ -142,7 +142,7 @@ func registerExtra() {
 	// \di.
 	dbmeta.Indexes.Register(dbmeta.Oracle, &dbmeta.Binding[dbmeta.Index]{
 		Stmt: dbmeta.Stmt{
-			always(`SELECT SYS_CONTEXT('USERENV', 'DB_NAME') AS "catalog"`),
+			always(`SELECT /*+ ` + quickPlan + ` */ SYS_CONTEXT('USERENV', 'DB_NAME') AS "catalog"`),
 			always(`, i.owner AS "schema"`),
 			always(`, i.table_name AS "table"`),
 			always(`, i.index_name AS "name"`),

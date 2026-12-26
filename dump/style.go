@@ -277,6 +277,10 @@ type Style struct {
 	// constraint, so the dump does not write it. A model leaves it nil when the
 	// name of the index is the name of the constraint.
 	ImplicitIndex func(t Table, ix Index) bool
+	// IndexNamesPerTable says that two tables of a schema can each have an index of the same
+	// name. A dump from another product gives a second index of the same name a new one for
+	// every product that does not say so. MySQL and SQL Server say so. See D339.
+	IndexNamesPerTable bool
 	// SQLMode writes the statement that sets the mode of the session, which a
 	// routine keeps from the time it was made, and Reset the statement that puts
 	// it back. They are nil for a product with no such setting.

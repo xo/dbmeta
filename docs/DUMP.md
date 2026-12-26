@@ -463,8 +463,12 @@ which is Exact by definition. The dialect is the test, and dbmeta does not check
 the version. PostgreSQL 18 to PostgreSQL 13 is the same dialect, and a type that
 the old release lacks fails when the client runs the statement.
 
-An enum has two exact targets. PostgreSQL gets `CREATE TYPE`, and any other product
-gets a varchar with a CHECK constraint.
+An enum goes to MySQL and to DuckDB as an enum that is written in the column. Any other product
+gets a string with no check of the values. A dump of PostgreSQL to itself
+makes the type with `CREATE TYPE`. See D339.
+
+A timestamp of nine digits is a TIMESTAMP_NS in DuckDB, which ends in the year 2262. One of seven
+or eight digits, such as a `datetime2` of SQL Server, is a TIMESTAMP and the level is Lossy. See D339.
 
 ## DDL and order
 
@@ -477,6 +481,12 @@ uses, in three stages:
 2. Data: the rows, which usql supplies.
 3. Post: the sequence values, unique constraints, indexes, foreign keys, check
    constraints that need data, triggers and views.
+
+A dump to another product gives an index or a key a new name when another object of the schema
+has its name, because MySQL and SQL Server name an index per table. See D339.
+
+`RoutineDefinition` returns the statement that creates one routine, for a client that prints it
+with `\sf`. It reads what the row of `Functions` does not hold. See D339.
 
 Foreign keys go last, so tables need no order and the load needs no switch for
 foreign keys. A dump never turns checks off, except for SQLite, below.

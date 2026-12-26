@@ -6,6 +6,7 @@ import (
 
 	"github.com/xo/dbmeta"
 	"github.com/xo/dbmeta/dump"
+	"github.com/xo/dbmeta/models/internal/nested"
 )
 
 // The type functions of the dump. See D274 and docs/DUMP.md.
@@ -29,7 +30,9 @@ func parseType(text string) (dump.Type, error) {
 	case strings.HasPrefix(upper, "MAP("):
 		return dump.Type{Kind: dump.Map}, nil
 	case strings.HasPrefix(upper, "ENUM("):
-		return dump.Type{Kind: dump.String}, nil
+		// An array of an enum ends in brackets of its own, so its labels are not read.
+		labels, _ := nested.Labels(trimmed[len("ENUM"):], false)
+		return dump.Type{Kind: dump.String, Values: labels}, nil
 	}
 	s, err := dump.ParseSpec(text)
 	if err != nil {
@@ -131,6 +134,13 @@ func renderType(t dump.Type) (dump.Rendering, error) {
 	case dump.Decimal:
 		return decimalType(t)
 	case dump.String:
+		if len(t.Values) > 0 {
+			quoted := make([]string, len(t.Values))
+			for i, v := range t.Values {
+				quoted[i] = literal(v)
+			}
+			return exact("ENUM(" + strings.Join(quoted, ", ") + ")")
+		}
 		return exact("VARCHAR")
 	case dump.Binary:
 		return exact("BLOB")
@@ -196,11 +206,19 @@ func decimalType(t dump.Type) (dump.Rendering, error) {
 // timestampType picks the DuckDB timestamp that keeps the digits of a second.
 // DuckDB has seconds, milliseconds, microseconds and nanoseconds, and a zone
 // only at the microsecond.
+//
+// A TIMESTAMP_NS ends in the year 2262, and a product with seven digits, which is SQL
+// Server, writes the year 9999 in the end of the period of each current row. So only a
+// source that counts nanoseconds gets one. See D339.
 func timestampType(t dump.Type, base string) (dump.Rendering, error) {
 	zone := base != "TIMESTAMP"
 	switch {
-	case t.Precision > 6 && !zone:
+	case t.Precision >= 9 && !zone:
 		return dump.Rendering{SQL: "TIMESTAMP_NS"}, nil
+	case t.Precision > 6 && !zone:
+		return dump.Rendering{SQL: base, Level: dump.Lossy,
+			Note: "a TIMESTAMP of DuckDB keeps 6 digits of a second and the source has " + strconv.Itoa(t.Precision) +
+				", and a TIMESTAMP_NS holds no year after 2262"}, nil
 	case t.Precision > 6:
 		return dump.Rendering{SQL: base, Level: dump.Lossy,
 			Note: "DuckDB keeps 6 digits of a second with a zone and the source has " + strconv.Itoa(t.Precision)}, nil

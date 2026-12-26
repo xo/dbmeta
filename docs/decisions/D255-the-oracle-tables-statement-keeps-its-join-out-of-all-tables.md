@@ -1,6 +1,6 @@
 # D255. The Oracle tables statement keeps its join out of all_tables
 
-Status: Amends D253.
+Status: Amends D253, amended by D339.
 
 D253 recorded that the statement that reads tables took 77 seconds on Oracle
 19c with two different drivers, and that the cause was not found. The `oracle`

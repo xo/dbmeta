@@ -9,7 +9,7 @@ means an agent or a peer session suggested it and a maintainer has not confirmed
 "Open" means nobody has chosen yet. A decision that changes an earlier one
 says so in its status, as "Amends D50", and the earlier one says it back, as
 "Amended by D111". Read the status before the decision.
-154 of them amend or replace an earlier one, and a decision read without its
+155 of them amend or replace an earlier one, and a decision read without its
 amendment is worse than no decision.
 
 A new decision gets the next number and a file of its own. Add its row here.
@@ -273,7 +273,7 @@ file.
 | [D252](D252-oracle-has-anonymous-blocks.md) | Oracle has anonymous blocks | Amends D143 |
 | [D253](D253-oracle-is-tested-on-xo-oracle.md) | Oracle is tested on xo/oracle | Amends D154 and D157, amended by D255 |
 | [D254](D254-dbrun-fixture-northwind-makes-a-database-with-variety.md) | dbrun fixture northwind makes a database with variety | Amends D244, amended by D256, D257, D259 and D290 |
-| [D255](D255-the-oracle-tables-statement-keeps-its-join-out-of-all-tables.md) | The Oracle tables statement keeps its join out of all_tables | Amends D253 |
+| [D255](D255-the-oracle-tables-statement-keeps-its-join-out-of-all-tables.md) | The Oracle tables statement keeps its join out of all_tables | Amends D253, amended by D339 |
 | [D256](D256-the-northwind-fixture-is-on-oracle-too.md) | The northwind fixture is on Oracle too | Amends D254, amended by D257 and D259 |
 | [D257](D257-the-northwind-values-agree-on-the-three-servers.md) | The northwind values agree on the three servers | Amends D254 and D256, amended by D259 |
 | [D258](D258-a-binary-value-prints-as-psql-prints-bytea.md) | A binary value prints as psql prints bytea | Amends D143, amended by D263 |
@@ -292,7 +292,7 @@ file.
 | [D271](D271-a-cluster-node-gets-a-higher-process-limit.md) | A cluster node gets a higher process limit | Amends D269 |
 | [D272](D272-a-function-or-an-operator-is-matched-by-the-types-of-its-arguments.md) | A function or an operator is matched by the types of its arguments | Decided |
 | [D273](D273-a-statement-that-describes-a-result-is-built-here-and-run-by-the-caller.md) | A statement that describes a result is built here and run by the caller | Amends D56, amended by D274 |
-| [D274](D274-a-dump-is-built-here-as-statements-and-run-by-the-client.md) | A dump is built here as statements and run by the client | Amends D5, D56 and D273, amended by D310 and D331 |
+| [D274](D274-a-dump-is-built-here-as-statements-and-run-by-the-client.md) | A dump is built here as statements and run by the client | Amends D5, D56 and D273, amended by D310, D331 and D339 |
 | [D275](D275-dump-names-the-types-of-dbimp-and-imports-none-of-them.md) | dump names the types of dbimp and imports none of them | Decided |
 | [D276](D276-the-mysql-model-reads-what-a-dump-needs-of-a-column-and-a-key.md) | The MySQL model reads what a dump needs of a column and a key | Decided |
 | [D277](D277-databases-whose-image-fails-to-pull-are-not-in-ci.md) | Databases whose image fails to pull are not in CI | Amends D40, D42 and D119 |
@@ -316,7 +316,7 @@ file.
 | [D295](D295-a-dump-says-when-it-moves-no-value-of-a-column.md) | A dump says when it moves no value of a column | Amends D294 |
 | [D296](D296-a-dump-writes-the-rest-of-what-the-catalogs-hold.md) | A dump writes the rest of what the catalogs hold | Amends D294, amended by D297 |
 | [D297](D297-a-dump-writes-oracle-partitions-and-the-views-that-a-view-reads.md) | A dump writes Oracle partitions, and orders the views by what they read | Amends D296, amended by D298 |
-| [D298](D298-a-dump-writes-the-privileges-of-every-product-and-closes-the-rest.md) | A dump writes the privileges of every product, and states what it leaves out | Amends D297, amended by D299 |
+| [D298](D298-a-dump-writes-the-privileges-of-every-product-and-closes-the-rest.md) | A dump writes the privileges of every product, and states what it leaves out | Amends D297, amended by D299 and D339 |
 | [D299](D299-a-dump-writes-named-subpartitions-and-more-options.md) | A dump writes named subpartitions and more options | Amends D298 |
 | [D300](D300-a-sqlite-time-column-is-copied-as-the-text-that-it-holds.md) | A SQLite time column is copied as the text that it holds | Decided |
 | [D301](D301-a-copy-loads-the-parent-of-a-row-first.md) | A copy loads the parent of a row first | Decided |
@@ -357,3 +357,4 @@ file.
 | [D336](D336-cosmos-reads-the-id-and-the-partition-key-as-columns.md) | Cosmos DB reads the id and the partition key as columns | Amends D228 and D233 |
 | [D337](D337-a-change-of-the-own-password-names-the-right-account.md) | A change of the own password names the right account | Amends D56 and D143 |
 | [D338](D338-a-dump-loads-into-the-product-that-it-came-from.md) | A dump loads into the product that it came from | Amends D302, D303 and D304 |
+| [D339](D339-the-faults-that-the-shop-database-showed.md) | The faults that the shop database showed | Amends D255, D274 and D298 |

@@ -1,6 +1,6 @@
 # D298. A dump writes the privileges of every product, and states what it leaves out
 
-Status: Amends D297, amended by D299.
+Status: Amends D297, amended by D299 and D339.
 
 The maintainers asked on 2026-11-10 to clear the dump items of the backlog. This decision
 records what was built and what was decided to stay out. Nothing that stays out is a fault

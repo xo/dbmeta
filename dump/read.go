@@ -1246,6 +1246,7 @@ func (r *reader) readObjects(ctx context.Context, a dbmeta.Args, schemas map[str
 			}
 		}
 	}
+	enumColumns(schemas)
 	for _, s := range schemas {
 		slices.SortFunc(s.Sequences, func(x, y Sequence) int { return cmp.Compare(x.Name, y.Name) })
 		slices.SortFunc(s.Enums, func(x, y Enum) int { return cmp.Compare(x.Name, y.Name) })

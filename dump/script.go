@@ -103,6 +103,9 @@ type generator struct {
 	rangeWritten map[string]bool
 	// granted holds the grants that were written, by grantee and object.
 	granted map[string]bool
+	// renamed holds the new name of each index and key whose name another object of its
+	// schema has. See [generator.rename].
+	renamed map[objectName]string
 }
 
 func build(s *Snapshot, target dbmeta.Dialect, p Policy) ([]Statement, error) {
@@ -120,6 +123,7 @@ func build(s *Snapshot, target dbmeta.Dialect, p Policy) ([]Statement, error) {
 	for _, c := range plan.Columns {
 		g.plan[c.Name] = c
 	}
+	g.rename()
 	if err := g.pre(); err != nil {
 		return nil, err
 	}
@@ -587,7 +591,7 @@ func (g *generator) constraintSQL(schema string, t Table, c Constraint) (string,
 		(g.cross && g.sourceNamesAreMadeUp()) {
 		return body, true
 	}
-	return "CONSTRAINT " + q(c.Name) + " " + body, true
+	return "CONSTRAINT " + q(g.nameOf(schema, t.Name, c.Name)) + " " + body, true
 }
 
 // sourceNamesAreMadeUp reports whether the source keeps no name that a person
@@ -740,12 +744,8 @@ func (g *generator) refused(schema string, t Table, c Constraint) string {
 func (g *generator) indexes() {
 	for _, sc := range g.snap.Schemas {
 		for _, t := range sc.Tables {
-			names := map[string]bool{}
-			for _, c := range t.Constraints {
-				names[c.Name] = true
-			}
 			for _, ix := range t.Indexes {
-				if ix.Constraint != "" || names[ix.Name] || (g.style.ImplicitIndex != nil && g.style.ImplicitIndex(t, ix)) {
+				if g.ownedIndex(t, ix) {
 					continue
 				}
 				name := sc.Name + "." + t.Name + "." + ix.Name
@@ -767,7 +767,12 @@ func (g *generator) indexes() {
 						Note: "the source keeps no columns for this index, so it is not written"})
 					continue
 				}
-				st := Statement{Stage: Post, Kind: "index", Name: name, SQL: g.index(sc.Name, t, ix)}
+				st := Statement{Stage: Post, Kind: "index", Name: name}
+				if to := g.nameOf(sc.Name, t.Name, ix.Name); to != ix.Name {
+					st.Note = "the name " + ix.Name + " is taken in the schema, so this index is " + to
+					ix.Name = to
+				}
+				st.SQL = g.index(sc.Name, t, ix)
 				if g.cross && (ix.Predicate != "" || slices.ContainsFunc(ix.Columns, func(c IndexColumn) bool { return c.Expression != "" })) {
 					st.Untranslated = true
 				}

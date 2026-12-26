@@ -105,8 +105,24 @@ func schemaNameSystem(kind string) []dbmeta.Param {
 	}
 }
 
-// objectType is the word for the kind of the object o, a table or a view.
-const objectType = `CASE o.object_type WHEN 'VIEW' THEN 'view' ELSE 'table' END`
+// objectType is the word for the kind of the object o. Oracle lists a materialized
+// view as a table and again as a materialized view, and mv is its row in all_mviews.
+const objectType = `CASE WHEN o.object_type = 'VIEW' THEN 'view'` +
+	` WHEN mv.mview_name IS NOT NULL THEN 'materialized view' ELSE 'table' END`
+
+// The hints for a statement that joins several dictionary views. Each of those
+// views is a large statement itself, so Oracle spends seconds on the plan and
+// milliseconds on the rows. See D339.
+const (
+	// noFeedback keeps Oracle from making a second plan. The estimates for the
+	// dictionary are wrong, so with feedback the second run of a statement cost as
+	// much as the first.
+	noFeedback = `OPT_PARAM('_optimizer_use_feedback' 'false')`
+	// quickPlan also leaves out the steps that cost the most time in the plan. Use
+	// it only where the plan that comes out is measured, with a filter and without.
+	quickPlan = noFeedback + ` OPT_PARAM('_optimizer_cost_based_transformation' 'off')` +
+		` OPT_PARAM('_optimizer_adaptive_plans' 'false') OPT_PARAM('optimizer_dynamic_sampling' 0)`
+)
 
 // childParams are the parameters of a kind whose objects belong to another
 // object, such as a column to its table. parent filters the object it
@@ -195,7 +211,7 @@ func registerRelations() {
 	// the hint. See D255.
 	dbmeta.Tables.Register(dbmeta.Oracle, &dbmeta.Binding[dbmeta.Table]{
 		Stmt: dbmeta.Stmt{
-			always(`SELECT /*+ NO_PUSH_PRED(t) */ SYS_CONTEXT('USERENV', 'DB_NAME') AS "catalog"`),
+			always(`SELECT /*+ NO_PUSH_PRED(t) ` + quickPlan + ` */ SYS_CONTEXT('USERENV', 'DB_NAME') AS "catalog"`),
 			always(`, o.owner AS "schema"`),
 			always(`, o.object_name AS "name"`),
 			always(`, ` + objectType + ` AS "type"`),
@@ -238,6 +254,8 @@ func registerRelations() {
 			always(`  ON c.owner = o.owner AND c.table_name = o.object_name`),
 			always(`LEFT JOIN all_tables t`),
 			always(`  ON t.owner = o.owner AND t.table_name = o.object_name`),
+			always(`LEFT JOIN all_mviews mv`),
+			always(`  ON mv.owner = o.owner AND mv.mview_name = o.object_name`),
 			always(`LEFT JOIN (SELECT s.segment_name, SUM(s.bytes) AS bytes FROM user_segments s`),
 			always(`  WHERE s.segment_type IN ('TABLE', 'TABLE PARTITION', 'TABLE SUBPARTITION')`),
 			always(`  GROUP BY s.segment_name) sg ON sg.segment_name = o.object_name`),
@@ -257,7 +275,7 @@ func registerRelations() {
 		},
 		Fields: []dbmeta.Field{
 			{Name: "catalog"}, {Name: "schema"}, {Name: "name"},
-			{Name: "type", Desc: "table or view"},
+			{Name: "type", Desc: "table, view or materialized view"},
 			{Name: "comment", Desc: "the COMMENT ON TABLE, which Oracle keeps in its own view"},
 			{Name: "owner", Desc: "the schema, because the owner of a table is the user whose schema it is in"},
 			{Name: "persistence", Desc: "temporary for a global temporary table and permanent for every other relation"},
@@ -291,7 +309,7 @@ func registerColumns() {
 	// the comment Oracle keeps in a view of its own.
 	dbmeta.Columns.Register(dbmeta.Oracle, &dbmeta.Binding[dbmeta.Column]{
 		Stmt: dbmeta.Stmt{
-			always(`SELECT SYS_CONTEXT('USERENV', 'DB_NAME') AS "catalog"`),
+			always(`SELECT /*+ ` + noFeedback + ` */ SYS_CONTEXT('USERENV', 'DB_NAME') AS "catalog"`),
 			always(`, c.owner AS "schema"`),
 			always(`, c.table_name AS "table"`),
 			always(`, c.column_name AS "name"`),

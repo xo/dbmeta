@@ -22,7 +22,7 @@ func TestTheTypesOfClickHouseAreRead(t *testing.T) {
 		"Date32":                   dump.Date,
 		"Array(Nullable(String))":  dump.Array,
 		"Map(String, Int32)":       dump.Other,
-		"Enum8('a' = 1, 'b' = 2)":  dump.Other,
+		"Enum8('a' = 1, 'b' = 2)":  dump.String,
 	} {
 		got, err := dump.ParseType(dbmeta.ClickHouse, text)
 		if err != nil || got.Kind != want {

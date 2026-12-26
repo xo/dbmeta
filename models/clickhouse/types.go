@@ -6,6 +6,7 @@ import (
 
 	"github.com/xo/dbmeta"
 	"github.com/xo/dbmeta/dump"
+	"github.com/xo/dbmeta/models/internal/nested"
 )
 
 // The type functions of the dump. See D274, D303 and docs/DUMP.md.
@@ -42,6 +43,14 @@ func parseType(text string) (dump.Type, error) {
 			return dump.Type{}, err
 		}
 		return dump.Type{Kind: dump.Array, Elem: &elem}, nil
+	}
+	for _, name := range []string{"Enum8", "Enum16", "Enum"} {
+		if inner, ok := wrapped(text, name); ok {
+			// Each label has its number after it, which no other product keeps.
+			if labels, ok := nested.Labels("("+inner+")", true); ok {
+				return dump.Type{Kind: dump.String, Values: labels}, nil
+			}
+		}
 	}
 	name, args := text, []string(nil)
 	if i := strings.IndexByte(text, '('); i >= 0 && strings.HasSuffix(text, ")") {

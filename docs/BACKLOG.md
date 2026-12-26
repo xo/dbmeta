@@ -37,6 +37,12 @@ schema, so `usql --dump --table` writes them all. usql asked for this on 2026-12
 for v0.23.0. Decide which of those objects a selected table depends on: the type of a column, the
 sequence of a default, and the function of a default, a check or a trigger.
 
+### Make the Oracle copy of northwind compare equal
+
+`TestOracleCopiesTheNorthwindFixture` fails on 26ai when the northwind fixture is loaded, and it is skipped
+without the fixture. The copy holds the constraints that have no name in another order. The output
+is the same with v0.55.15 and with the changes of D339. Compare these constraints by their content.
+
 ### Find why the parity of CockroachDB failed once
 
 `TestPrivilegeParity/cockroachdb/same/owner` reported more rows of extended statistics than the

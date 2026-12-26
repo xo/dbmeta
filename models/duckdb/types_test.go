@@ -35,7 +35,7 @@ func TestParseTypeReadsDuckDB(t *testing.T) {
 		{"JSON", dump.Type{Kind: dump.JSON}},
 		{"STRUCT(a INTEGER, b VARCHAR)", dump.Type{Kind: dump.Tuple}},
 		{"MAP(VARCHAR, INTEGER)", dump.Type{Kind: dump.Map}},
-		{"ENUM('a', 'b')", dump.Type{Kind: dump.String}},
+		{"ENUM('a', 'it''s, b')", dump.Type{Kind: dump.String, Values: []string{"a", "it's, b"}}},
 		{"INTEGER[3]", dump.Type{Kind: dump.Other}},
 	} {
 		got, err := dump.ParseType(dbmeta.DuckDB, tt.text)
@@ -71,6 +71,8 @@ func TestRenderTypeWritesDuckDB(t *testing.T) {
 		{"decimal with no precision", dump.Type{Kind: dump.Decimal}, "DOUBLE", dump.Lossy},
 		{"varchar", dump.Type{Kind: dump.String, Length: 20}, "VARCHAR", dump.Exact},
 		{"nanoseconds", dump.Type{Kind: dump.LocalTimestamp, Precision: 9}, "TIMESTAMP_NS", dump.Exact},
+		{"seven digits of a second", dump.Type{Kind: dump.LocalTimestamp, Precision: 7}, "TIMESTAMP", dump.Lossy},
+		{"enum", dump.Type{Kind: dump.String, Values: []string{"a", "it's"}}, "ENUM('a', 'it''s')", dump.Exact},
 		{"instant nanoseconds", dump.Type{Kind: dump.Timestamp, Precision: 9}, "TIMESTAMP WITH TIME ZONE", dump.Lossy},
 		{"uuid", dump.Type{Kind: dump.UUID}, "UUID", dump.Exact},
 		{"array", dump.Type{Kind: dump.Array, Elem: &dump.Type{Kind: dump.Integer, Bits: 32}}, "INTEGER[]", dump.Exact},

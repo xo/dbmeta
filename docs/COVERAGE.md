@@ -3239,6 +3239,9 @@ such column, and for PDBADMIN, which the flag calls a person's account from
 19c because the script that creates the pluggable database creates it. So the
 test is the list on 11g and the list and the flag from 18c.
 
+A materialized view is two objects in `ALL_OBJECTS`, a `TABLE` and a `MATERIALIZED VIEW`. `Tables`
+returns it once, with the type `materialized view`, which it takes from `ALL_MVIEWS` (D339).
+
 ### Releases, and what separates them
 
 | Release | Version it reports | Why it is here |
