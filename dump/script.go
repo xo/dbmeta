@@ -559,6 +559,10 @@ func (g *generator) constraintSQL(schema string, t Table, c Constraint) (string,
 	for i, name := range c.Columns {
 		cols[i] = q(name)
 	}
+	// A partition key of more than one column has brackets of its own.
+	if n := c.PartitionColumns; n > 1 && !g.cross {
+		cols = append([]string{"(" + strings.Join(cols[:n], ", ") + ")"}, cols[n:]...)
+	}
 	body := c.Definition
 	switch c.Kind {
 	case "primary key":

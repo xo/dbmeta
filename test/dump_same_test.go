@@ -71,6 +71,32 @@ func sameCases() []sameCase {
 			types: []string{`"l" list<int>`, `PRIMARY KEY ("id")`},
 		},
 		{
+			name: "cassandra compound key", dialect: dbmeta.Cassandra, open: openCassandra,
+			before: []string{"DROP KEYSPACE IF EXISTS dump_key",
+				"CREATE KEYSPACE dump_key WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1}"},
+			// The names of the key are not in the order of the alphabet, which the catalog has.
+			create: []string{"CREATE TABLE dump_key.t (z int, b text, y int, a int, \"Odd c\" int, n text, shared text STATIC, " +
+				"PRIMARY KEY ((z, b), y, a, \"Odd c\")) WITH CLUSTERING ORDER BY (y ASC, a DESC, \"Odd c\" ASC)"},
+			insert: []string{"INSERT INTO dump_key.t (z, b, y, a, \"Odd c\", n, shared) VALUES (1, 'p', 1, 1, 1, 'x', 's')",
+				"INSERT INTO dump_key.t (z, b, y, a, \"Odd c\", n) VALUES (1, 'p', 1, 2, 1, 'y')",
+				"INSERT INTO dump_key.t (z, b, y, a, \"Odd c\") VALUES (2, 'p', 1, 1, 1)"},
+			drop:   []string{"DROP KEYSPACE dump_key"},
+			after:  []string{"DROP KEYSPACE IF EXISTS dump_key"},
+			filter: dump.Filter{Schemas: []string{`dump\_key`}}, schema: "dump_key", table: "t", from: "dump_key.t", rows: 3,
+			types: []string{`PRIMARY KEY (("z", "b"), "y", "a", "Odd c")`, `"shared" text STATIC`,
+				`WITH CLUSTERING ORDER BY ("y" ASC, "a" DESC, "Odd c" ASC)`},
+		},
+		{
+			name: "sqlserver xml", dialect: dbmeta.SQLServer, open: func(t *testing.T) *sql.DB { return openSQLServerNamed(t, "dump_xml") },
+			create: []string{"CREATE SCHEMA app",
+				`CREATE XML SCHEMA COLLECTION app.doc AS '<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"><xsd:element name="a" type="xsd:string"/></xsd:schema>'`,
+				"CREATE TABLE app.t (id int NOT NULL PRIMARY KEY, x xml(app.doc), d xml(DOCUMENT app.doc), p xml)"},
+			insert: []string{"INSERT INTO app.t VALUES (1, '<a>1</a><a>2</a>', '<a>3</a>', '<b/>')", "INSERT INTO app.t (id) VALUES (2)"},
+			drop:   []string{"DROP TABLE app.t", "DROP XML SCHEMA COLLECTION app.doc", "DROP SCHEMA app"},
+			filter: dump.Filter{Schemas: []string{"app"}}, schema: "app", table: "t", from: "app.t", rows: 2,
+			types: []string{"[x] xml([app].[doc])", "[d] xml(DOCUMENT [app].[doc])", "[p] xml"},
+		},
+		{
 			name: "cockroachdb", dialect: dbmeta.CockroachDB, open: openCockroachDB,
 			before: []string{"DROP TABLE IF EXISTS public.dump_same"},
 			create: []string{"CREATE TABLE public.dump_same (id int PRIMARY KEY, s text, n decimal(8, 2), ts timestamp)"},
@@ -166,12 +192,29 @@ func TestADumpLoadsIntoTheSameProduct(t *testing.T) {
 				mustExec(t, db, s)
 			}
 			settleSame(t, db, tt)
+			copied, err := dump.Read(t.Context(), metaFor(t, tt.dialect, db), db, tt.filter)
+			if err != nil {
+				t.Fatalf("reading the copy: %v", err)
+			}
+			if got, want := snapshotText(t, copied), snapshotText(t, snap); got != want {
+				t.Errorf("the copy differs from the source:\n%s", lineDiff(want, got))
+			}
 			// QuestDB keeps the plan of a statement by its text, so the second read differs.
 			if got := cellText(readCells(t, db, fresh(l.SelectAll()))); got != want {
 				t.Errorf("the rows differ.\nsource:\n%s\ncopy:\n%s", want, got)
 			}
 		})
 	}
+}
+
+// snapshotText is the snapshot as JSON.
+func snapshotText(t *testing.T, snap *dump.Snapshot) string {
+	t.Helper()
+	b, err := snap.JSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
 }
 
 // settleSame waits until a table of QuestDB shows every row.

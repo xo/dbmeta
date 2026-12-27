@@ -2,6 +2,7 @@ package cassandra
 
 import (
 	"database/sql"
+	"strings"
 
 	"github.com/xo/dbmeta"
 )
@@ -193,6 +194,8 @@ func registerExtra() {
 				fixed(", ", `(text)NULL`, "keyspace_name", "foreign_schema"),
 				fixed(", ", `(text)NULL`, "keyspace_name", "foreign_table"),
 				fixed(", ", `(text)NULL`, "keyspace_name", "foreign_name"),
+				always(`, kind AS "key_part"`),
+				always(`, clustering_order AS "descending"`),
 				always(`FROM system_schema.columns`),
 				always(`WHERE position >= 0 ALLOW FILTERING`),
 			},
@@ -214,13 +217,26 @@ func registerExtra() {
 				{Name: "foreign_schema", Desc: "always absent, for the same reason"},
 				{Name: "foreign_table", Desc: "always absent, for the same reason"},
 				{Name: "foreign_name", Desc: "always absent, for the same reason"},
+				{Name: "key_part", Desc: "partition or clustering, read from the column kind"},
+				{
+					Name: "descending",
+					Desc: "read from the clustering order, which is none for a" +
+						" column of the partition key, and absent there",
+				},
 			},
 			Params: childFilters("constraint"),
 			Keep:   keep(func(v dbmeta.ConstraintColumn) string { return v.Schema }, func(v dbmeta.ConstraintColumn) string { return v.Table }, func(v dbmeta.ConstraintColumn) string { return v.Constraint }),
 			Scan: func(rows *sql.Rows) (dbmeta.ConstraintColumn, error) {
-				var v dbmeta.ConstraintColumn
+				var (
+					v           dbmeta.ConstraintColumn
+					kind, order string
+				)
 				err := rows.Scan(pad{}, &v.Schema, &v.Table, &v.Constraint,
-					&v.Name, &v.Ordinal, pad{}, pad{}, pad{}, pad{})
+					&v.Name, &v.Ordinal, pad{}, pad{}, pad{}, pad{}, &kind, &order)
+				v.KeyPart = sql.Null[string]{V: strings.TrimSuffix(kind, "_key"), Valid: true}
+				if order = strings.ToLower(order); order != "none" {
+					v.Descending = sql.Null[bool]{V: order == "desc", Valid: true}
+				}
 				return v, err
 			},
 		})

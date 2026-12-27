@@ -365,7 +365,10 @@ func registerRelations() {
 			// is what a person reads and what psql prints. A type that a
 			// person made, an alias or a CLR type, carries its schema, because
 			// a script needs it to find the type again.
+			// The schema collection of an xml column is part of its type too.
 			always(`, CASE WHEN ty.is_user_defined = 1 THEN QUOTENAME(ts.name) + '.' + QUOTENAME(ty.name)` +
+				` WHEN xc.name IS NOT NULL THEN 'xml(' + CASE WHEN c.is_xml_document = 1 THEN 'DOCUMENT ' ELSE '' END` +
+				` + QUOTENAME(xs.name) + '.' + QUOTENAME(xc.name) + ')'` +
 				` ELSE ` + declaredType("ty.name", "c") + ` END AS "data_type"`),
 			always(`, c.is_nullable AS "nullable"`),
 			// A computed column has no default, so its expression takes the place.
@@ -403,6 +406,9 @@ func registerRelations() {
 			always(`JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)`),
 			always(`JOIN sys.types ty ON ty.user_type_id = c.user_type_id`),
 			always(`JOIN sys.schemas ts ON ts.schema_id = ty.schema_id`),
+			always(`LEFT JOIN sys.xml_schema_collections xc ON xc.xml_collection_id = c.xml_collection_id` +
+				` AND c.xml_collection_id > 0`),
+			always(`LEFT JOIN sys.schemas xs ON xs.schema_id = xc.schema_id`),
 			always(`LEFT JOIN sys.default_constraints d ON d.object_id = c.default_object_id`),
 			always(`LEFT JOIN sys.computed_columns cc` +
 				` ON cc.object_id = c.object_id AND cc.column_id = c.column_id`),
@@ -420,7 +426,7 @@ func registerRelations() {
 			{Name: "ordinal", Desc: "one based, which is how column_id counts"},
 			{
 				Name: "data_type",
-				Desc: "the declared type with its length, precision and scale, and the digits of a second of a time. An nvarchar length is halved, because max_length counts bytes",
+				Desc: "the declared type with its length, precision and scale, and the digits of a second of a time. An nvarchar length is halved, because max_length counts bytes. An xml column with a schema collection names it",
 			},
 			{Name: "nullable"},
 			{Name: "default", Desc: "the default expression as SQL Server stores it, in brackets, and for a computed column its expression"},

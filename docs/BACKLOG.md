@@ -10,13 +10,11 @@ anything that was decided on the way (D110).
 
 ## Dumps
 
-### Write a compound key of Cassandra
+### Write a static value of Cassandra that has no row
 
-`Constraints` gives a row for each column of a key and no row says whether the column is in the
-partition key or the clustering key. A dump of a table with
-`PRIMARY KEY ((a, b), c)` therefore writes the key once for each column, in the wrong order, and
-Cassandra refuses the script. The catalog has both facts, in `kind` and `clustering_order` of
-`system_schema.columns`, so the key needs a field that holds them. Found with D338.
+A partition can hold a value in a STATIC column and no row. The dump writes an INSERT with NULL for each
+clustering column, and Cassandra refuses it. The INSERT has to name the partition key and the static
+columns only. Found with D341.
 
 ### Write a duration of Cassandra and bind a collection
 
@@ -30,10 +28,14 @@ those rows as literals. Found with D338.
 A dump of a schema of CockroachDB 26.4.2 that holds the type `pair AS (a int, b text)` writes the schema and
 not the type, and says nothing about it. Found with D338.
 
-### Keep the schema collection of an xml column
+### Fix two tests that fail on Cassandra
 
-A column of SQL Server with the type `xml(app.doc)` reads as `xml`, so a dump writes a column that takes any
-XML, and says nothing about it. `sys.columns.xml_collection_id` and `is_xml_document` hold the rest. Found with D340.
+CI does not run Cassandra, so nobody saw these. They fail the same way without the changes of D341.
+
+1. `TestQuotingIsMeasured` selects a string with no type, and Cassandra 3.11 and 5.0 refuse it with "Cannot infer
+   type for term". A cast such as `(text)'plain'` gives the term a type. ScyllaDB passes.
+2. `TestPrivilegeParity/cassandra/same/user` cannot log in as `dbmeta_user` on Cassandra 5.0. The server says that the
+   name or the password is not correct. It passes on 3.11 and ScyllaDB, and nobody knows the cause.
 
 ### Make the Oracle copy of northwind compare equal
 

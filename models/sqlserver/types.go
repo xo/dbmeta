@@ -31,6 +31,11 @@ const (
 // decimal(10,2) or datetime2(3). The model leaves out the length of a type that
 // has none and the fraction of a type that has the default.
 func parseType(text string) (dump.Type, error) {
+	// The schema collection of an xml column is a name and not a number, and it stays in
+	// the text that a dump to SQL Server writes.
+	if strings.HasPrefix(strings.ToLower(text), "xml(") {
+		return dump.Type{Kind: dump.String}, nil
+	}
 	unbounded := strings.Contains(strings.ToLower(text), "(max)")
 	s, err := dump.ParseSpec(strings.ReplaceAll(strings.ToLower(text), "(max)", ""))
 	if err != nil {

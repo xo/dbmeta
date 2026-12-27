@@ -485,6 +485,9 @@ uses, in three stages:
 A dump to another product gives an index or a key a new name when another object of the schema
 has its name, because MySQL and SQL Server name an index per table. See D339.
 
+A table of Cassandra has its partition key in brackets of its own, the order of its clustering columns and
+its STATIC columns. See D341.
+
 `RoutineDefinition` returns the statement that creates one routine, for a client that prints it
 with `\sf`. It reads what the row of `Functions` does not hold. See D339.
 

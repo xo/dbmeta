@@ -734,6 +734,7 @@ func (r *reader) column(c dbmeta.Column) (Column, error) {
 		DefaultLiteral: c.DefaultIsLiteral.Valid && c.DefaultIsLiteral.V,
 		Invisible:      c.Invisible.Valid && c.Invisible.V, Storage: text(c.NestedStorage),
 		OnUpdate: text(c.OnUpdate), DefaultName: text(c.DefaultName),
+		Static: c.Static.Valid && c.Static.V,
 	}
 	if c.Default.Valid {
 		d := c.Default.V
@@ -776,7 +777,11 @@ func (r *reader) readConstraints(ctx context.Context, a dbmeta.Args, kept map[ta
 	if err != nil {
 		return fmt.Errorf("reading constraint columns: %w", err)
 	}
-	slices.SortStableFunc(ccols, func(x, y dbmeta.ConstraintColumn) int { return cmp.Compare(x.Ordinal, y.Ordinal) })
+	// The partition key comes before the clustering key, and each numbers its own columns.
+	slices.SortStableFunc(ccols, func(x, y dbmeta.ConstraintColumn) int {
+		return cmp.Or(cmp.Compare(b2i(text(x.KeyPart) == "clustering"), b2i(text(y.KeyPart) == "clustering")),
+			cmp.Compare(x.Ordinal, y.Ordinal))
+	})
 	byCons := map[childKey][]dbmeta.ConstraintColumn{}
 	for _, c := range ccols {
 		k := childKey{c.Schema, c.Table, c.Constraint}
@@ -822,6 +827,10 @@ func (r *reader) readConstraints(ctx context.Context, a dbmeta.Args, kept map[ta
 		// Cassandra names the key of a table for the table, and another product has no use
 		// for a name that the table already has.
 		if r.m.Dialect() == dbmeta.Cassandra {
+			// The model gives the key once for each of its columns.
+			if slices.ContainsFunc(t.Constraints, func(c Constraint) bool { return c.Kind == con.Kind }) {
+				continue
+			}
 			con.Name = ""
 		}
 		// MySQL and MariaDB check a key at once for RESTRICT and for NO ACTION, and
@@ -837,6 +846,12 @@ func (r *reader) readConstraints(ctx context.Context, a dbmeta.Args, kept map[ta
 		}
 		for _, cc := range byCons[childKey{c.Schema, c.Table, c.Name}] {
 			con.Columns = append(con.Columns, cc.Name)
+			if text(cc.KeyPart) == "partition" {
+				con.PartitionColumns++
+			}
+			if cc.Descending.Valid && cc.Descending.V {
+				con.Descending = append(con.Descending, cc.Name)
+			}
 			if cc.ForeignTable.Valid {
 				if con.Ref == nil {
 					con.Ref = &Reference{Schema: text(cc.ForeignSchema), Table: cc.ForeignTable.V}

@@ -1,6 +1,7 @@
 package cassandra
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/xo/dbmeta"
@@ -29,6 +30,7 @@ func init() {
 		// The key has no name in CQL.
 		AnonymousConstraints: true,
 		Column:               column,
+		TableOptions:         clusteringOrder,
 		RefuseConstraint:     refuseConstraint,
 		Binary:               func(hex string) string { return "0x" + hex },
 		ZoneInTimestamps:     true,
@@ -99,7 +101,30 @@ func createKeyspace(quoted string) string {
 
 // column writes the name and the type. A table of CQL has no default and no NOT NULL.
 func column(c dump.Column, typeSQL string, q func(string) string, _ func(string) string) string {
+	if c.Static {
+		typeSQL += " STATIC"
+	}
 	return q(c.Name) + " " + typeSQL
+}
+
+// clusteringOrder writes the order of the clustering columns, when one of them is in
+// descending order. CQL wants the columns before it in the clause too.
+func clusteringOrder(t dump.Table, _ func(string) string) string {
+	for _, c := range t.Constraints {
+		if c.Kind != "primary key" || len(c.Descending) == 0 {
+			continue
+		}
+		var parts []string
+		for _, name := range c.Columns[c.PartitionColumns:] {
+			dir := " ASC"
+			if slices.Contains(c.Descending, name) {
+				dir = " DESC"
+			}
+			parts = append(parts, quoteIdentifier(name)+dir)
+		}
+		return " WITH CLUSTERING ORDER BY (" + strings.Join(parts, ", ") + ")"
+	}
+	return ""
 }
 
 // refuseConstraint says why a constraint is not written. CQL has a primary key and nothing

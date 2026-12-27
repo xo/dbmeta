@@ -675,9 +675,11 @@ with one, on a local container.
 
 ### A derived field is derived in Go
 
-There is no `CASE` and no expression. `Column.Nullable` and
-`Column.PrimaryKey` are both read from `system_schema.columns.kind`, which the
-statement selects twice, and `Scan` turns each into its boolean. A column of
+There is no `CASE` and no expression. `Column.Nullable`, `Column.PrimaryKey` and
+`Column.Static` are all read from `system_schema.columns.kind`, which the
+statement selects three times, and `Scan` turns each into its boolean.
+`ConstraintColumn.KeyPart` and `ConstraintColumn.Descending` come from `kind` and
+`clustering_order` in the same way (D341). A column of
 kind `partition_key` or `clustering` is in the primary key, and the primary key
 is the only thing in Cassandra that cannot be null.
 

@@ -89,6 +89,7 @@ var canonicalFields = map[string]string{
 	"Column.Invisible":     "dropped: only Oracle reports an invisible column",
 	"Column.OnUpdate":      "dropped: only MySQL and MariaDB have an ON UPDATE expression for a column",
 	"Column.DefaultName":   "dropped: only SQL Server names a default constraint",
+	"Column.Static":        "dropped: only Cassandra has a static column (D341)",
 	"Column.NestedStorage": "dropped: only Oracle has a nested table column",
 	"Column.Collation":     "dropped: a collation name is per product, and most products have none (D139)",
 	// dropped, because storage, compression and a statistics target are
@@ -109,7 +110,9 @@ var canonicalFields = map[string]string{
 	"ConstraintColumn.ForeignCatalog": "dropped: a catalog means a different thing per product",
 	"ConstraintColumn.ForeignSchema":  "dropped: SQLite has one schema and it is called main",
 	// dropped, because the table is on the canonical constraint already
-	"ConstraintColumn.Table": "kept, as canonicalConstraint.Table",
+	"ConstraintColumn.KeyPart":    "dropped: only Cassandra has a key of two parts (D341)",
+	"ConstraintColumn.Descending": "dropped: only the model of Cassandra reads the order of a key (D341)",
+	"ConstraintColumn.Table":      "kept, as canonicalConstraint.Table",
 }
 
 // canonicalColumn is what every database must agree on about a column.

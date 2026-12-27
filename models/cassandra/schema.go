@@ -115,6 +115,7 @@ func registerSchema() {
 			fixed(", ", `(text)NULL`, "keyspace_name", "generated"),
 			fixed(", ", `(text)NULL`, "keyspace_name", "comment"),
 			fixed(", ", `(text)NULL`, "keyspace_name", "collation"),
+			always(`, kind AS "static"`),
 			always(`FROM system_schema.columns`),
 		},
 		Fields: []dbmeta.Field{
@@ -141,21 +142,23 @@ func registerSchema() {
 			{Name: "generated", Desc: "always absent: CQL has no generated column"},
 			{Name: "comment", Desc: "always absent: Cassandra records no column comment"},
 			{Name: "collation", Desc: "always absent: Cassandra has no collation"},
+			{Name: "static", Desc: "read from the column kind: the rows of a partition share the value"},
 		},
 		Params: childFilters("column"),
 		Keep:   keep(func(v dbmeta.Column) string { return v.Schema }, func(v dbmeta.Column) string { return v.Table }, func(v dbmeta.Column) string { return v.Name }),
 		Scan: func(rows *sql.Rows) (dbmeta.Column, error) {
-			// Both hold the column kind. The statement selects it twice,
+			// Each holds the column kind. The statement selects it three times,
 			// once under each name, so the names say which field each copy
 			// feeds rather than pretending to hold a boolean.
 			var (
-				v                 dbmeta.Column
-				nullKind, keyKind string
+				v                             dbmeta.Column
+				nullKind, keyKind, staticKind string
 			)
 			err := rows.Scan(pad{}, &v.Schema, &v.Table, &v.Name, &v.Ordinal,
 				&v.DataType, &nullKind, pad{}, &keyKind, pad{},
-				pad{}, pad{}, pad{})
+				pad{}, pad{}, pad{}, &staticKind)
 			v.Nullable = !isKey(nullKind)
+			v.Static = sql.Null[bool]{V: staticKind == "static", Valid: true}
 			v.PrimaryKey = isKey(keyKind)
 			return v, err
 		},

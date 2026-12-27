@@ -292,6 +292,9 @@ type Column struct {
 	DefaultName string `json:"default_name,omitempty"`
 	// Storage is the table that stores a nested table column.
 	Storage string `json:"storage,omitempty"`
+	// Static says that the rows of one partition share the value, as a STATIC column of
+	// Cassandra does. See D341.
+	Static bool `json:"static,omitempty"`
 }
 
 // Constraint is a primary key, a unique key, a foreign key or a check. Kind is
@@ -301,6 +304,11 @@ type Constraint struct {
 	// Kind is primary key, unique, foreign key, check or exclusion.
 	Kind    string   `json:"kind"`
 	Columns []string `json:"columns,omitempty"`
+	// PartitionColumns is how many of Columns, from the first, are the partition key, for
+	// a product whose primary key has one, and zero for any other. Descending are the
+	// columns of the key in descending order. See D341.
+	PartitionColumns int      `json:"partition_columns,omitempty"`
+	Descending       []string `json:"descending,omitempty"`
 	// Ref is where a foreign key points.
 	Ref *Reference `json:"ref,omitempty"`
 	// Definition is the text of the source, such as CHECK (n > 0).

@@ -188,6 +188,11 @@ type Column struct {
 	// column, for a product that names them. It is absent when the system named it
 	// or the product has none. See D296.
 	DefaultName sql.Null[string]
+
+	// Static says that the rows of one partition share the value of the column, as a
+	// STATIC column of Cassandra does. It is absent where the product has no such
+	// column. See D341.
+	Static sql.Null[bool]
 }
 
 // Index is an index on a table.
@@ -1475,6 +1480,15 @@ type ConstraintColumn struct {
 	ForeignSchema  sql.Null[string]
 	ForeignTable   sql.Null[string]
 	ForeignName    sql.Null[string]
+
+	// KeyPart is partition or clustering, for a product whose primary key has a part
+	// that places the row and a part that orders the rows in one place. Each part
+	// numbers its columns from the start. It is absent for any other product.
+	// See D341.
+	KeyPart sql.Null[string]
+	// Descending says that the column is in descending order in the key. It is absent
+	// for a column with no order and where the model does not read it. See D341.
+	Descending sql.Null[bool]
 }
 
 // RoutineParameter is one parameter of a function or a procedure, in
