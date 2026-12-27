@@ -229,6 +229,10 @@ func TestADumpOfSelectedTablesHoldsWhatTheyUse(t *testing.T) {
 			if !slices.Equal(got, want) {
 				t.Errorf("the snapshot holds\n%q\nand the expected objects are\n%q", got, want)
 			}
+			// The script makes the user of Oracle with NO AUTHENTICATION, which came in 18c.
+			if tt.dialect == dbmeta.Oracle && !m.Version().Main().AtLeast(dbmeta.V(18)) {
+				return
+			}
 			roundTripSchema(t, db, m, filter, reset)
 		})
 	}
