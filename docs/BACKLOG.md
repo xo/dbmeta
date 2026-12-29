@@ -95,19 +95,12 @@ prints the last 20 lines of the container's log when a server never answers.
 When it happens again, read that log and decide whether the entry needs a
 change.
 
-### Find why oracle-26ai and QuestDB failed in CI
+### Find why QuestDB failed in CI
 
-On 2026-10-08 the first CI run on 90d0261 failed two jobs, and both passed when
-rerun, so neither touches that change. `oracle-26ai` failed in the image's
-setup, when it reset the SYSTEM password, with ORA-65048 on `ALTER USER SYSTEM`.
-It failed again on 76f266b the same day, at the same statement, with ORA-04021,
-a timeout while it waited to lock an object. So the setup of the 26ai image
-races a job that the database starts itself, and two runs in about thirty
-lost. `questdb-9.4.3` failed once, in `TestQuestDBFixtureObjects` at
-`questdb_test.go:216`, with the view `recent` listed and the view `book`
-missing. The cause of neither is known. For Oracle, read what the image runs
-at start and whether `dbrun` can wait for it, or start the server again when
-that statement fails.
+On 2026-10-08 the first CI run on 90d0261 failed the job `questdb-9.4.3`, and it
+passed when rerun, so the failure does not touch that change. It failed in
+`TestQuestDBFixtureObjects` at `questdb_test.go:216`, with the view `recent`
+listed and the view `book` missing. The cause is not known.
 
 `questdb-9.4.3` and `questdb-10.0.1` each failed once on 2026-10-10, in
 `TestPrivilegeParity` for the read-only principal: the `tables` query read "the

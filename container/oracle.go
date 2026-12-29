@@ -87,6 +87,22 @@ func oracleReady(service string) []string {
 		"echo exit | sqlplus -s -L system/" + Password + "@localhost/" + service}
 }
 
+// oracleSetupReady is the readiness command of the gvenzl images. It is
+// [oracleReady], and it logs in only when the setup of the image is done.
+//
+// The setup resets the password of SYSTEM. A login as SYSTEM at that moment can
+// hold a lock on the user, and ALTER USER then fails with ORA-65048 and
+// ORA-25728 or ORA-04021. The setup stops at the first error, so the container
+// stops too. The check of dbrun was that login. See D342.
+//
+// Each of these images follows the alert log with tail when its setup is done,
+// so a process that names the log says so. The brackets keep the pattern from
+// matching the command line of grep and of the shell.
+func oracleSetupReady(service string) []string {
+	login := oracleReady(service)
+	return []string{"bash", "-c", "grep -qs alert[_] /proc/[0-9]*/cmdline && " + login[2]}
+}
+
 // oracleStartup is how long an Oracle gets to answer.
 //
 // Oracle bootstraps a database on its first start and it is the one product
@@ -112,7 +128,7 @@ var (
 		port:      1521,
 		env:       map[string]string{"ORACLE_PASSWORD": Password},
 		startup:   oracleStartup,
-		ready:     oracleReady("XEPDB1"),
+		ready:     oracleSetupReady("XEPDB1"),
 		dsn:       oracleService("XEPDB1"),
 	}
 	// 23ai, which Oracle calls Free rather than Express.
@@ -126,7 +142,7 @@ var (
 		port:      1521,
 		env:       map[string]string{"ORACLE_PASSWORD": Password},
 		startup:   oracleStartup,
-		ready:     oracleReady("FREEPDB1"),
+		ready:     oracleSetupReady("FREEPDB1"),
 		dsn:       oracleService("FREEPDB1"),
 	}
 	// 19c, built locally from Oracle's Dockerfiles because Oracle publishes no
@@ -311,7 +327,7 @@ var Oracle = list{}.add(oraclexe, Tested, "21.3.0").
 		// 11g predates multitenant. There is no pluggable database to name,
 		// and XE is the instance itself.
 		s.dsn = oracleService("XE")
-		s.Ready = oracleReady("XE")
+		s.Ready = oracleSetupReady("XE")
 	}).
 	on("19.3.0", func(s *Server) {
 		// The pluggable database, not the container database.

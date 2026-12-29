@@ -360,3 +360,4 @@ file.
 | [D339](D339-the-faults-that-the-shop-database-showed.md) | The faults that the shop database showed | Amends D255, D274 and D298 |
 | [D340](D340-a-dump-of-some-tables-holds-only-what-they-use.md) | A dump of some tables holds only what they use | Amends D274 |
 | [D341](D341-a-dump-keeps-the-key-of-cassandra-and-the-type-of-an-xml-column.md) | A dump keeps the key of Cassandra and the type of an xml column | Amends D296 and D304 |
+| [D342](D342-dbrun-logs-in-to-oracle-after-its-setup.md) | dbrun logs in to Oracle after its setup | Decided |

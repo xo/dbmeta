@@ -7,7 +7,7 @@ in [`decisions/`](decisions/README.md).
 
 ## Where the work stands
 
-This section was written on 2026-12-27. The newest release is v0.57.0, on 0f3a48d. A pushed
+This section was written on 2026-12-30. The newest release is v0.58.0, on 7c9d59d. A pushed
 version tag publishes the release (D332).
 
 There are 47 native models. usql v0.22.1 and dbtpl v1.4.7 are the newest releases of the two
@@ -30,6 +30,7 @@ and not done.
 | v0.55.12 to v0.55.15 | 2026-12-25 to 2026-12-26 | the Firebird defaults (D335), the columns of Cosmos DB (D336), a change of the own password (D337), and dumps that load into the product that they came from (D338) |
 | v0.56.0 | 2026-12-26 | the statement of a routine, faster statements of Oracle, and enums and `datetime2` in DuckDB (D339) |
 | v0.57.0 | 2026-12-27 | a dump of some tables holds only what they use (D340) |
+| v0.58.0 | 2026-12-28 | a dump keeps the key of Cassandra and the type of an `xml` column (D341) |
 
 ## The record up to 2026-11-10
 

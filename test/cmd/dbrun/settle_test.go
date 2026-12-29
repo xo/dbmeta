@@ -133,3 +133,23 @@ func TestInstallGivesUpAndSaysWhy(t *testing.T) {
 		t.Errorf("the error is %q and does not carry what Init said", err)
 	}
 }
+
+// A container that stopped never answers, so the wait ends at once and says so.
+func TestWaitEndsWhenTheContainerStopped(t *testing.T) {
+	fakeRunner(t, "gone")
+	r, err := newRunner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	err = r.waitReady(t.Context(), target{Name: "gone", Ready: []string{"exec", "gone", "true"}}, 30*time.Second)
+	if err == nil {
+		t.Fatal("expected an error for a container that stopped")
+	}
+	if !strings.Contains(err.Error(), "stopped") {
+		t.Errorf("the error is %q and does not say that the container stopped", err)
+	}
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("took %s, and a container that stopped must end the wait", took)
+	}
+}

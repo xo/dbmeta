@@ -353,6 +353,9 @@ func runnerError(out string) string {
 // has to keep passing for that long, and one failure starts it again, because
 // Presto and Trino can run a statement and then refuse the next one while
 // their coordinator refreshes which nodes it will schedule on. See D83.
+//
+// A container that stopped does not start again by itself, so the wait ends
+// there and not at the timeout. See D342.
 func (r runner) waitReady(ctx context.Context, t target, timeout time.Duration) error {
 	deadline := time.Now().Add(timeout)
 	var since time.Time
@@ -362,6 +365,9 @@ func (r runner) waitReady(ctx context.Context, t target, timeout time.Duration) 
 			// Not ready, or ready and then not. Either way the clock on a
 			// settle starts again from the next pass.
 			since = time.Time{}
+			if r.stopped(ctx, t) {
+				return errors.New("its container stopped before it answered")
+			}
 		case t.Settle <= 0:
 			return nil
 		case since.IsZero():
@@ -382,6 +388,22 @@ func (r runner) waitReady(ctx context.Context, t target, timeout time.Duration) 
 		case <-time.After(time.Second):
 		}
 	}
+}
+
+// stopped reports whether the container of a server ran and ended. It is false
+// for a machine, and when the runner does not say.
+func (r runner) stopped(ctx context.Context, t target) bool {
+	if t.Kind == kindMachine || t.Name == "" {
+		return false
+	}
+	// A server with no check of its own is asked from here, which leaves the
+	// state that was read before.
+	r.forget([]string{"exec", t.Name})
+	switch r.state(ctx, t.Name) {
+	case "exited", "dead":
+		return true
+	}
+	return false
 }
 
 // ready asks once whether a server answers.

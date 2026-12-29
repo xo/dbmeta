@@ -838,6 +838,8 @@ outside its limit of eight.
   `Run 'docker run --help' for more information`, which says nothing about
   the cause. If podman says that the name is already in use, the error also
   names the `podman rm --storage` command that clears it.
+- The container stopped before the server answered. `dbrun` ends the wait at
+  once, and the error ends with the last 20 lines of the log.
 - A server never answered. The error ends with the last 20 lines of the
   container's log. Run `dbrun logs <name>` to read all of it. Then run
   `dbrun remove <name>` and `dbrun start <name>` to build it fresh. A
